@@ -103,8 +103,9 @@ nav#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
 .leaflet-popup-content td:first-child{color:#55656d;white-space:nowrap}
 .mlbl{background:var(--mag);color:#fff;border:0;font-weight:700;font-size:12px}
 .mlbl::before{display:none}
-.ctlbl{color:#0f3d63;font-size:11px;font-weight:700;line-height:14px;text-align:center;white-space:nowrap;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
-.dim .ctlbl{color:#d6efff;text-shadow:0 0 3px #000,0 0 3px #000}
+.ctlbl{color:#3b47b8;font-size:13px;font-weight:600;line-height:16px;text-align:center;white-space:nowrap;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff,0 0 1px #fff}
+.ctlbl.c10{color:#e8761c}
+.dim .ctlbl{color:#b9c4ff;text-shadow:0 0 3px #000,0 0 3px #000}.dim .ctlbl.c10{color:#ffab5e}
 </style>
 <section id="v-map" class="view on" aria-label="地図">
   <div id="map"></div>
@@ -408,6 +409,7 @@ dl.kv dd{margin:0;overflow-wrap:anywhere}
       <label class="f ck"><input type="checkbox" id="ct_lbl">水深の数字を表示</label>
       <label class="f ck"><input type="checkbox" id="ct_pts">測深点も表示（大きく拡大したとき）</label>
       <label class="f ck full"><input type="checkbox" id="ct_use">ポイント記録の「水深」も使う</label>
+      <label class="f ck"><input type="checkbox" id="ct_tint">水深で海を色分け</label>
       <label class="f ck"><input type="checkbox" id="ct_reef">根を自動で探す</label>
       <label class="f">根とみなす高さ<select id="ct_rt"><option value="1">周囲より1m以上</option><option value="1.5">1.5m以上</option><option value="2">2m以上</option><option value="3">3m以上</option></select></label>
     </div>
@@ -503,7 +505,7 @@ const Store={db:null,mem:{recs:new Map(),photos:new Map(),sound:new Map(),kv:new
   setKV(k,v){return this.put('kv',{k,v})}};
 
 /* ---------- 状態 ---------- */
-const DEF={view:{lat:34.07,lng:136.235,z:12},home:null,base:'std',over:{depth:false,seamark:true,ccm:false,mycontour:true,names:false},op:{depth:.55,ccm:.85,seamark:1,mycontour:.95,names:.5},custom:[],theme:'auto',hint:true,ct:{iv:1,me:150,off:0,sm:2,tide:true,lbl:true,pts:false,use:true,reef:true,rt:1.5},ptR:300,msil:{key:'',on:{seabed:true,obstr:true,wreck:true,teichi:true,island:true,feat:true}}};
+const DEF={view:{lat:34.07,lng:136.235,z:12},home:null,base:'std',over:{depth:false,seamark:true,ccm:false,mycontour:true,names:false},op:{depth:.55,ccm:.85,seamark:1,mycontour:.95,names:.5},custom:[],theme:'auto',hint:true,ct:{iv:1,me:150,off:0,sm:2,tide:true,lbl:true,pts:false,use:true,reef:true,rt:1.5,tint:true},ptR:300,msil:{key:'',on:{seabed:true,obstr:true,wreck:true,teichi:true,island:true,feat:true}}};
 let S=JSON.parse(JSON.stringify(DEF));
 let recs=[];
 const F={kind:'all',sp:'',per:'all'};
@@ -1007,12 +1009,15 @@ function computeContours(P){
       for(let it=0;it<2&&pts.length>2;it++){const q=[pts[0]];for(let i=0;i<pts.length-1;i++){const A=pts[i],B=pts[i+1];q.push([.75*A[0]+.25*B[0],.75*A[1]+.25*B[1]],[.25*A[0]+.75*B[0],.25*A[1]+.75*B[1]])}q.push(pts[pts.length-1]);pts=q}
       let len=0;for(let i=1;i<pts.length;i++)len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
       lines.push({lv,major:Math.abs(lv/majorStep-Math.round(lv/majorStep))<1e-6,len,pts:pts.map(p=>pr.b(p[0],p[1]))})}}
-  return {lines,dmin,dmax,tri,n,xy,sd:d,pr}}
+  const tris=new Uint32Array(valid.length*3);valid.forEach((k,i)=>{tris[3*i]=T[k];tris[3*i+1]=T[k+1];tris[3*i+2]=T[k+2]});
+  return {lines,dmin,dmax,tri,n,xy,sd:d,pr,tris}}
 function drawContours(res){
   if(!map)return;const g=layerOf('mycontour');g.clearLayers();if(!res)return;
   ctRenderer=ctRenderer||L.canvas({padding:.4});const dark=document.body.classList.contains('dim'),op=S.op.mycontour??.95;
-  const cMin=dark?'#8fcaf0':'#2f6f9f',cMaj=dark?'#e2f3ff':'#0f3d63';
-  for(const ln of res.lines)L.polyline(ln.pts,{renderer:ctRenderer,color:ln.major?cMaj:cMin,weight:ln.major?2.2:1.1,opacity:op,interactive:false,smoothFactor:.6}).addTo(g);
+  if(S.ct.tint&&res.tris&&res.tris.length){const t=new TintLayer({opacity:op*.85,zIndex:2});t.res=res;t.addTo(g)}
+  for(const ln of res.lines){const k=lvClass(ln.lv);
+    const st=k===2?{color:dark?'#ffab5e':'#e8761c',weight:1.7,opacity:op}:k===1?{color:dark?'#a9b6ff':'#3b47b8',weight:1.25,opacity:op}:{color:dark?'#7fa6d6':'#4a6fa5',weight:.75,opacity:op*.6};
+    L.polyline(ln.pts,Object.assign({renderer:ctRenderer,interactive:false,smoothFactor:.6},st)).addTo(g)}
   ctLabelLayer=L.layerGroup().addTo(g);placeLabels();
   if(S.ct.reef&&res.tri){if(!res.reefs)res.reefs=findReefs(res);for(const rf of res.reefs)L.marker([rf.lat,rf.lng],{icon:L.divIcon({className:'reef',html:`<b>▲</b><span>根 ${fmtDepth(rf.d)}m</span>`,iconSize:[0,0]}),keyboard:false,title:`根の候補 水深${fmtDepth(rf.d)}m`}).bindPopup(()=>reefPopup(rf)).addTo(g)}
   ctPtsLayer=null;if(S.ct.pts&&res.P&&res.P.d.length<=30000){ctPtsLayer=L.layerGroup();for(let i=0;i<res.P.d.length;i++)L.circleMarker([res.P.lat[i],res.P.lng[i]],{renderer:ctRenderer,radius:1.4,stroke:false,fillColor:dark?'#ffd36b':'#d6127e',fillOpacity:op*.6,interactive:false}).addTo(ctPtsLayer)}
@@ -1030,26 +1035,40 @@ function rebuildContours(reveal){
     closeSheets();show('map');setTimeout(()=>{map.invalidateSize();map.fitBounds([[a,c],[b,e]],{padding:[30,30],maxZoom:17})},50)}
 }
 /* 水深の数字：画面上で重ならない位置にだけ置く（拡大・移動のたびに置き直す） */
+/* 等深線の格：10mごと=2（オレンジ）、5mごと=1（青）、そのほか=0（細線） */
+function lvClass(lv){const e=1e-6;if(Math.abs(lv/10-Math.round(lv/10))<e)return 2;if(Math.abs(lv/5-Math.round(lv/5))<e)return 1;return 0}
+/* 水深で海を色分け（浅いほど明るい水色、深いほど青） */
+const TINT=[[0,[214,240,250]],[5,[193,230,246]],[10,[172,218,241]],[20,[148,203,235]],[40,[120,184,226]],[60,[98,166,217]],[90,[76,145,205]],[150,[58,122,190]]];
+function tintColor(d){let a=TINT[0],b=TINT[TINT.length-1];for(let i=1;i<TINT.length;i++)if(d<=TINT[i][0]){a=TINT[i-1];b=TINT[i];break}const f=b[0]===a[0]?0:Math.min(1,Math.max(0,(d-a[0])/(b[0]-a[0])));return `rgb(${a[1].map((v,i)=>Math.round(v+(b[1][i]-v)*f)).join(',')})`}
+const TintLayer=L.GridLayer?L.GridLayer.extend({createTile(c){
+  const sz=this.getTileSize(),cv=document.createElement('canvas');cv.width=sz.x;cv.height=sz.y;const r=this.res;if(!r||!r.tris)return cv;
+  if(!r.w0){r.w0=new Float64Array(r.n*2);for(let i=0;i<r.n;i++){const q=r.pr.b(r.xy[2*i],r.xy[2*i+1]),p=L.CRS.EPSG3857.latLngToPoint(L.latLng(q[0],q[1]),0);r.w0[2*i]=p.x;r.w0[2*i+1]=p.y}}
+  const k=2**c.z,ox=c.x*sz.x,oy=c.y*sz.y,ctx=cv.getContext('2d'),t=r.tris,w=r.w0,sd=r.sd;ctx.lineWidth=.8;
+  for(let i=0;i<t.length;i+=3){const a=t[i],b=t[i+1],e=t[i+2];
+    const x1=w[2*a]*k-ox,y1=w[2*a+1]*k-oy,x2=w[2*b]*k-ox,y2=w[2*b+1]*k-oy,x3=w[2*e]*k-ox,y3=w[2*e+1]*k-oy;
+    if(Math.max(x1,x2,x3)<0||Math.min(x1,x2,x3)>sz.x||Math.max(y1,y2,y3)<0||Math.min(y1,y2,y3)>sz.y)continue;
+    const col=tintColor((sd[a]+sd[b]+sd[e])/3);ctx.fillStyle=col;ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x3,y3);ctx.closePath();ctx.fill();ctx.stroke()}
+  return cv}}):null;
 function togglePts(){if(!ctPtsLayer)return;const g=layerOf('mycontour'),want=map.getZoom()>=16;if(want&&!g.hasLayer(ctPtsLayer))g.addLayer(ctPtsLayer);if(!want&&g.hasLayer(ctPtsLayer))g.removeLayer(ctPtsLayer)}
 function placeLabels(){
   if(!map||!ctLabelLayer)return;ctLabelLayer.clearLayers();if(!ctRes||!S.ct.lbl||map.getZoom()<13)return;
   const z=map.getZoom(),view=map.getBounds().pad(.3),W=34,H=16,boxes=[];let n=0;
-  const order=[...ctRes.lines].sort((a,b)=>(b.major-a.major)||(b.len-a.len));
+  const iv=+S.ct.iv||1,order=ctRes.lines.filter(l=>lvClass(l.lv)>0||iv>=5).sort((a,b)=>(lvClass(b.lv)-lvClass(a.lv))||(b.len-a.len));
   for(const ln of order){if(n>=350)break;
     let inView=false;for(const p of ln.pts)if(view.contains(p)){inView=true;break}if(!inView)continue;
     const pp=ln.pts.map(p=>map.project(p,z)),cum=[0];for(let i=1;i<pp.length;i++)cum.push(cum[i-1]+pp[i].distanceTo(pp[i-1]));
-    const tot=cum[cum.length-1];if(tot<(ln.major?50:90))continue;
+    const tot=cum[cum.length-1];if(tot<(lvClass(ln.lv)===2?50:80))continue;
     const k=Math.max(1,Math.floor(tot/320)),cands=tot>500?[...Array(k)].map((_,i)=>(i+.5)*tot/k):[tot/2,tot/3,2*tot/3];
     for(const at of cands){let i=1;while(i<cum.length-1&&cum[i]<at)i++;const f=(at-cum[i-1])/((cum[i]-cum[i-1])||1),x=pp[i-1].x+(pp[i].x-pp[i-1].x)*f,y=pp[i-1].y+(pp[i].y-pp[i-1].y)*f;
       if(boxes.some(b=>Math.abs(b[0]-x)<W&&Math.abs(b[1]-y)<H))continue;const ll=map.unproject([x,y],z);if(!view.contains(ll))continue;
-      boxes.push([x,y]);L.marker(ll,{icon:L.divIcon({className:'ctlbl',html:fmtDepth(ln.lv),iconSize:[36,14],iconAnchor:[18,7]}),interactive:false,keyboard:false}).addTo(ctLabelLayer);n++}}}
+      boxes.push([x,y]);L.marker(ll,{icon:L.divIcon({className:'ctlbl'+(lvClass(ln.lv)===2?' c10':''),html:fmtDepth(ln.lv),iconSize:[36,16],iconAnchor:[18,7]}),interactive:false,keyboard:false}).addTo(ctLabelLayer);n++}}}
 const rebuildSoon=debounce(()=>rebuildContours(),500);
 const _plSoon=debounce(placeLabels,120);function placeLabelsSoon(){_plSoon()}
 function fmtSpan(z){let lo=Infinity,hi=-Infinity;for(const t of z.t)if(t!=null){if(t<lo)lo=t;if(t>hi)hi=t}if(lo===Infinity)return '日時なし';const f=t=>{const x=new Date(t);return `${x.getFullYear()}/${x.getMonth()+1}/${x.getDate()}`};return f(lo)===f(hi)?f(lo):`${f(lo)}〜${f(hi)}`}
 function renderCtSets(){
   const el=$('#ctSets');if(!soundSets.length){el.innerHTML='<p class="note" style="margin:0">まだありません。魚探データを読み込むか、測深点を手で打ってください。</p>';return}
   el.innerHTML=soundSets.map(z=>`<div class="opt"><label><input type="checkbox" data-sset="${esc(z.id)}" ${z.on!==false?'checked':''}><span><b>${esc(z.name)}</b><small>${(z.n||0).toLocaleString()}点・${esc(fmtSpan(z))}・${z.tide?`潮位補正済み ${z.tideN||0}点`:'潮位補正なし'}</small></span></label><div class="row" style="margin-left:32px"><button class="btn sm" type="button" data-sdel="${esc(z.id)}">削除</button></div></div>`).join('')}
-function fillCtForm(){$('#ct_sm').value=String(S.ct.sm??2);$('#ct_iv').value=String(S.ct.iv);$('#ct_me').value=String(S.ct.me);$('#ct_off').value=S.ct.off||'';for(const k of ['tide','lbl','pts','use','reef'])$('#ct_'+k).checked=!!S.ct[k];$('#ct_rt').value=String(S.ct.rt??1.5)}
+function fillCtForm(){$('#ct_sm').value=String(S.ct.sm??2);$('#ct_iv').value=String(S.ct.iv);$('#ct_me').value=String(S.ct.me);$('#ct_off').value=S.ct.off||'';for(const k of ['tide','lbl','pts','use','reef','tint'])$('#ct_'+k).checked=!!S.ct[k];$('#ct_rt').value=String(S.ct.rt??1.5)}
 function openCt(){renderCtSets();fillCtForm();openSheet('#sh-ct');rebuildContours()}
 $('#openCt').addEventListener('click',openCt);
 $('#sh-ct').addEventListener('change',async e=>{const t=e.target;
