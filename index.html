@@ -105,6 +105,7 @@ nav#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
 .mlbl::before{display:none}
 .ctlbl{color:#3b47b8;font-size:13px;font-weight:600;line-height:16px;text-align:center;white-space:nowrap;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff,0 0 1px #fff}
 .ctlbl.c10{color:#e8761c}
+.jegg{margin:12px 0 0;border:1px solid var(--line,#d5dde2);border-radius:10px;padding:8px 12px}.jegg summary{font-weight:700;cursor:pointer}.jegg ol{padding-left:20px;margin:6px 0}
 .dim .ctlbl{color:#b9c4ff;text-shadow:0 0 3px #000,0 0 3px #000}.dim .ctlbl.c10{color:#ffab5e}
 </style>
 <section id="v-map" class="view on" aria-label="地図">
@@ -242,6 +243,7 @@ table.hr thead th{font-size:12px;color:var(--mute);font-weight:600}
         <li>水深の段彩：<a href="https://www.gebco.net/" target="_blank" rel="noopener">GEBCO Compilation Group, GEBCO Grid</a>（WMS）</li>
         <li>航路標識：<a href="https://www.openseamap.org/" target="_blank" rel="noopener">© OpenSeaMap contributors</a></li>
         <li>海底地形（広域）：Tiles © Esri — Sources: GEBCO, NOAA, CHS, OSU, UNH, CSUMB, National Geographic, DeLorme, NAVTEQ, Esri</li>
+        <li>沖の等深線（読み込んだ場合）：日本海洋データセンター（JODC）「500mメッシュ水深データ（J-EGG500）」をもとに、この端末で加工して作成</li>
         <li>天気・波・水温・潮位モデル：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>（CC BY 4.0）</li>
         <li>潮名は月齢からの慣用的な目安、日の出入りと月齢は SunCalc で計算しています。</li>
         <li>底質・海底障害物・沈船・定置漁業権・島名・海底地形名：<a href="https://www.msil.go.jp/" target="_blank" rel="noopener">海しる（海上保安庁）</a>。このサービスは、海しるAPIを利用して取得した情報をもとに作成しているが、サービスの内容は海上保安庁によって保証されたものではない。</li>
@@ -380,7 +382,7 @@ dl.kv dd{margin:0;overflow-wrap:anywhere}
     <h3 style="margin-top:16px">海図の情報（海しる・海上保安庁）</h3><div id="msList"></div><p class="note" id="msStat"></p>
 
     <button class="btn ink" type="button" id="openCt" style="width:100%;margin-top:12px">魚探データから細かい等深線をつくる</button>
-    <p class="note">公的な等深線は、熊野灘の沿岸では無料で使える細かいものがありません（GEBCOは約450m格子の色分け、海上保安庁「海しる」APIの等深線は20m・50m・100mなどの間隔で、APIキーが必要）。そのため、魚探のログや自分で打った測深点から1m単位の等深線を描けるようにしています。</p>
+    <p class="note">魚探のログや自分で打った測深点から1m単位の等深線を描けます。沖まで広く出したいときは、日本海洋データセンターの500mメッシュ水深データ（J-EGG500）も読み込めます（中の説明を見てください）。</p>
     <h3 style="margin-top:16px">自分で追加するレイヤー</h3>
     <div id="customList"></div>
     <div class="custom">
@@ -396,7 +398,16 @@ dl.kv dd{margin:0;overflow-wrap:anywhere}
   <div class="hd"><h2 id="ctTitle">等深線をつくる</h2><button class="x" type="button" data-close>閉じる</button></div>
   <div class="bd">
     <p style="margin:0 0 10px">魚探のログ（GPX・CSV）や、手で打った測深点から等深線を描きます。線は<b>データのある範囲だけ</b>に引かれ、測った場所が多いほど細かく正確になります。</p>
-    <div class="row"><label class="btn ink" style="display:inline-flex;align-items:center">魚探データを読み込む<input type="file" id="ctFile" accept=".gpx,.csv,.tsv,.txt,application/gpx+xml,text/csv,text/plain" multiple hidden></label><button class="btn" type="button" id="ctManual">測深点を手で打つ</button></div>
+    <div class="row"><label class="btn ink" style="display:inline-flex;align-items:center">魚探・水深データを読み込む<input type="file" id="ctFile" multiple hidden></label><button class="btn" type="button" id="ctManual">測深点を手で打つ</button></div>
+    <details class="jegg"><summary>海底地形データ（J-EGG500）で沖まで等深線を出す</summary>
+      <p class="note">日本海洋データセンター（JODC）の「500mメッシュ水深データ（J-EGG500）」を読み込むと、魚探のデータがない所にも等深線を描けます。</p>
+      <ol class="note">
+        <li><a href="https://www.jodc.go.jp/vpage/depth500_file_j.html" target="_blank" rel="noopener">JODCの500mメッシュ水深データのページ</a>を開き、「ダウンロードするメッシュを選択」で尾鷲沖を含むメッシュ（北緯34度線の北側と南側の2枚）を選んで「データ取得」</li>
+        <li>データ使用申し込み書を書いてダウンロード（zipのままでも読み込めます）</li>
+        <li>上の「魚探・水深データを読み込む」で選ぶ</li>
+      </ol>
+      <p class="note">500m間隔のデータを滑らかにつないだ線なので、小さな根や魚礁の形は出ません。100mまでは5mごと、400mまでは10mごと、それより深い所は50mごとに描きます。魚探のデータがある所は、そちらを優先します。読み込んだデータはこの端末の中だけに保存します（JODCの利用条件により、データそのものを人に渡すのは控えてください）。</p>
+    </details>
     <h3 style="margin-top:16px">測深データ</h3>
     <div id="ctSets"></div>
     <h3 style="margin-top:16px">描き方</h3>
@@ -946,6 +957,30 @@ function parseTime(s){
   if(m){if(m[7]){const z=m[7].toUpperCase()==='Z'?'Z':(m[7].includes(':')?m[7]:m[7].slice(0,3)+':'+m[7].slice(3));const v=Date.parse(`${m[1]}-${pad(m[2])}-${pad(m[3])}T${pad(m[4])}:${m[5]}:${m[6]||'00'}${z}`);return isNaN(v)?null:v}
     return new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)).getTime()}
   const v=Date.parse(s);return isNaN(v)?null:v}
+/* 日本海洋データセンター J-EGG500：区分(0/1) 緯度 経度 水深(m) */
+const JEGG_BOX=[[33.80,136.00],[34.36,136.66]];
+const JEGG_RE=/^\s*[01]\s*[-+]?\d{1,3}\.\d+\s+[-+]?\d{1,3}\.\d+\s+[-+]?\d+(\.\d+)?\s*$/;
+function isJEGG(text){const ls=text.slice(0,4000).split(/\r?\n/).filter(l=>l.trim()).slice(0,30);if(ls.length<3)return false;const ok=ls.filter(l=>JEGG_RE.test(l)).length;return ok>=Math.max(3,ls.length*.8)}
+function parseJEGG(text){const o={lat:[],lng:[],d:[],n:0,raw:0};
+  for(const l of text.split(/\r?\n/)){if(!l.trim())continue;let la,ln,d;
+    const m=l.match(/^\s*[01]\s*([-+]?\d{1,3}\.\d+)\s+([-+]?\d{1,3}\.\d+)\s+([-+]?\d+(?:\.\d+)?)\s*$/);if(m){la=+m[1];ln=+m[2];d=+m[3]}
+    else if(l.length>=27){la=+l.slice(1,11);ln=+l.slice(11,21);d=+l.slice(21,27)}else continue;
+    if(!isFinite(la)||!isFinite(ln)||!isFinite(d))continue;o.raw++;
+    if(la<JEGG_BOX[0][0]||la>JEGG_BOX[1][0]||ln<JEGG_BOX[0][1]||ln>JEGG_BOX[1][1])continue;d=Math.abs(d);if(!(d>0))continue;
+    o.lat.push(+la.toFixed(5));o.lng.push(+ln.toFixed(5));o.d.push(d)}
+  o.n=o.d.length;return o}
+/* zip の中のファイルを文字として取り出す（DecompressionStream を使用） */
+async function unzipTexts(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);let e=-1;for(let i=u8.length-22;i>=Math.max(0,u8.length-65557);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('zipファイルとして読めません');const cnt=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out=[];
+  for(let k=0;k<cnt&&dv.getUint32(p,true)===0x02014b50;k++){
+    const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    const name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;if(/\/$/.test(name)||/(^|\/)(__MACOSX|\.)/.test(name))continue;
+    const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),data=u8.subarray(ds,ds+csz);let bytes;
+    if(meth===0)bytes=data;else if(meth===8){if(typeof DecompressionStream!=='function')throw new Error('この端末ではzipを展開できません。展開してから読み込んでください');
+      bytes=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}else continue;
+    out.push({name:name.split('/').pop(),text:new TextDecoder().decode(bytes)})}
+  return out}
 function parseGPX(text){
   const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.getElementsByTagName('parsererror').length)throw new Error('GPXとして読めません');
   const P={lat:[],lng:[],d:[],t:[]};let skip=0;
@@ -968,33 +1003,41 @@ function parseCSV(text){
     P.lat.push(la);P.lng.push(ln);P.d.push(Math.abs(d)*(ft?.3048:1));P.t.push(ci.t>=0?parseTime(c[ci.t]):null)}
   return {P,skip}}
 async function tideCorrect(set){
+  if(set.grid)return false;
   const byDay=new Map();let cl=0,cg=0;for(let i=0;i<set.n;i++){cl+=set.lat[i];cg+=set.lng[i];if(set.t[i]==null)continue;const k=ymd(new Date(set.t[i]));let a=byDay.get(k);if(!a)byDay.set(k,a=[]);a.push(i)}
   if(!byDay.size)return false;cl/=set.n;cg/=set.n;const tide=new Array(set.n).fill(null);let ok=0;
   const st=$('#ctStat');if(st)st.textContent=`潮位補正のデータを取得中…（${byDay.size}日分）`;
   for(const [day,ii] of byDay){try{const ti=tideInfo(await getMarine(cl,cg,day));if(!ti)continue;for(const i of ii){const l=levelAt(ti,set.t[i]);if(l!=null){tide[i]=+l.toFixed(3);ok++}}}catch{}}
   set.tide=ok?tide:null;set.tideN=ok;await Store.put('sound',set).catch(()=>{});return ok>0}
 function gatherPts(){
-  const P={lat:[],lng:[],d:[]},off=+S.ct.off||0;
-  for(const z of soundSets){if(z.on===false)continue;for(let i=0;i<z.n;i++){let d=z.d[i]+off;if(S.ct.tide&&z.tide&&z.tide[i]!=null)d-=z.tide[i];P.lat.push(z.lat[i]);P.lng.push(z.lng[i]);P.d.push(Math.max(0,d))}}
-  if(S.ct.use)for(const r of recs)if(r.kind==='point'&&r.depth!=null){P.lat.push(r.lat);P.lng.push(r.lng);P.d.push(r.depth)}
+  const P={lat:[],lng:[],d:[],g:[]},off=+S.ct.off||0;
+  for(const z of soundSets){if(z.on===false||z.grid)continue;for(let i=0;i<z.n;i++){let d=z.d[i]+off;if(S.ct.tide&&z.tide&&z.tide[i]!=null)d-=z.tide[i];P.lat.push(z.lat[i]);P.lng.push(z.lng[i]);P.d.push(Math.max(0,d));P.g.push(0)}}
+  if(S.ct.use)for(const r of recs)if(r.kind==='point'&&r.depth!=null){P.lat.push(r.lat);P.lng.push(r.lng);P.d.push(r.depth);P.g.push(0)}
+  /* 海底地形データ（500m格子）：自分のデータから300m以内の格子点は使わない（自分の測深を優先） */
+  const own=P.d.length,R=300,kx=111320*Math.cos(34*Math.PI/180),ky=110574,h=new Set(),key=(la,ln)=>Math.floor(ln*kx/R)+','+Math.floor(la*ky/R);
+  for(let i=0;i<own;i++)h.add(key(P.lat[i],P.lng[i]));
+  const near=(la,ln)=>{if(!own)return false;const cx=Math.floor(ln*kx/R),cy=Math.floor(la*ky/R);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(h.has((cx+a)+','+(cy+b)))return true;return false};
+  P.nGrid=0;for(const z of soundSets){if(z.on===false||!z.grid)continue;for(let i=0;i<z.n;i++){if(near(z.lat[i],z.lng[i]))continue;P.lat.push(z.lat[i]);P.lng.push(z.lng[i]);P.d.push(z.d[i]);P.g.push(1);P.nGrid++}}
   return P}
+/* 海底地形データ（格子）の線の間隔：100mまで5m、400mまで10m、それより深いと50m（設定の間隔より細かくはしない） */
+function gridLevelOK(lv,iv){const st=lv<=100?Math.max(iv,5):lv<=400?Math.max(iv,10):Math.max(iv,50);return Math.abs(lv/st-Math.round(lv/st))<1e-6}
 function computeContours(P){
   const n=P.d.length;if(n<3||!window.Delaunator)return null;
   let la0=0,ln0=0;for(let i=0;i<n;i++){la0+=P.lat[i];ln0+=P.lng[i]}la0/=n;ln0/=n;const pr=prj(la0,ln0),xy=new Float64Array(2*n);let d=P.d;
   for(let i=0;i<n;i++){const q=pr.f(P.lat[i],P.lng[i]);xy[2*i]=q[0];xy[2*i+1]=q[1]}
-  const T=new Delaunator(xy).triangles,iv=+S.ct.iv||1,me2=(+S.ct.me||150)**2;
+  const T=new Delaunator(xy).triangles,iv=+S.ct.iv||1,me2=(+S.ct.me||150)**2,G=P.g||[],gme2=760*760;
   const e2=(i,j)=>{const dx=xy[2*i]-xy[2*j],dy=xy[2*i+1]-xy[2*j+1];return dx*dx+dy*dy};
-  const valid=[];for(let k=0;k<T.length;k+=3){const a=T[k],b=T[k+1],c=T[k+2];if(e2(a,b)<=me2&&e2(b,c)<=me2&&e2(c,a)<=me2)valid.push(k)}
+  const valid=[],isG=new Uint8Array(T.length/3);for(let k=0;k<T.length;k+=3){const a=T[k],b=T[k+1],c=T[k+2],gg=G[a]||G[b]||G[c],lim=gg?gme2:me2;if(e2(a,b)<=lim&&e2(b,c)<=lim&&e2(c,a)<=lim){valid.push(k);if(gg)isG[k/3]=1}}
   let dmin=Infinity,dmax=-Infinity;for(const k of valid)for(let j=0;j<3;j++){const v=P.d[T[k+j]];if(v<dmin)dmin=v;if(v>dmax)dmax=v}
   const sd=Float64Array.from(P.d);
   for(let it=0;it<(+S.ct.sm||0);it++){const sum=new Float64Array(n),cnt=new Uint32Array(n);
-    for(const k of valid){const a=T[k],b=T[k+1],c=T[k+2];sum[a]+=sd[b]+sd[c];sum[b]+=sd[a]+sd[c];sum[c]+=sd[a]+sd[b];cnt[a]+=2;cnt[b]+=2;cnt[c]+=2}
+    for(const k of valid){const v=[T[k],T[k+1],T[k+2]];for(const i of v){if(G[i])continue;for(const j of v)if(j!==i&&!G[j]){sum[i]+=sd[j];cnt[i]++}}}
     for(let i=0;i<n;i++)if(cnt[i])sd[i]=.5*sd[i]+.5*sum[i]/cnt[i]}
   d=sd;const byLv=new Map(),tri=valid.length;
   for(const k of valid){
     const a=T[k],b=T[k+1],c=T[k+2];
     const lo=Math.min(d[a],d[b],d[c]),hi=Math.max(d[a],d[b],d[c]);
-    for(let m=Math.ceil(lo/iv);m*iv<=hi;m++){const lv=+(m*iv).toFixed(2);if(lv<=0)continue;const seg=[];
+    const gt=isG[k/3];for(let m=Math.ceil(lo/iv);m*iv<=hi;m++){const lv=+(m*iv).toFixed(2);if(lv<=0)continue;if(gt&&!gridLevelOK(lv,iv))continue;const seg=[];
       for(const [i,j] of [[a,b],[b,c],[c,a]]){if((d[i]>=lv)===(d[j]>=lv))continue;const p=Math.min(i,j),q=Math.max(i,j),t=(lv-d[p])/(d[q]-d[p]);seg.push({k:p*n+q,x:xy[2*p]+t*(xy[2*q]-xy[2*p]),y:xy[2*p+1]+t*(xy[2*q+1]-xy[2*p+1])})}
       if(seg.length===2){let arr=byLv.get(lv);if(!arr)byLv.set(lv,arr=[]);arr.push(seg)}}}
   if(!tri)return {lines:[],dmin:0,dmax:0,tri:0,n};
@@ -1011,13 +1054,17 @@ function computeContours(P){
       lines.push({lv,major:Math.abs(lv/majorStep-Math.round(lv/majorStep))<1e-6,len,pts:pts.map(p=>pr.b(p[0],p[1]))})}}
   const tris=new Uint32Array(valid.length*3);valid.forEach((k,i)=>{tris[3*i]=T[k];tris[3*i+1]=T[k+1];tris[3*i+2]=T[k+2]});
   return {lines,dmin,dmax,tri,n,xy,sd:d,pr,tris}}
+let jeggAttr=false;const JEGG_ATTR='等深線（沖）：JODC J-EGG500をもとに作成';
 function drawContours(res){
-  if(!map)return;const g=layerOf('mycontour');g.clearLayers();if(!res)return;
+  if(!map)return;const g=layerOf('mycontour');g.clearLayers();
+  const wantA=!!(res&&res.P&&res.P.nGrid);if(wantA!==jeggAttr){wantA?map.attributionControl.addAttribution(JEGG_ATTR):map.attributionControl.removeAttribution(JEGG_ATTR);jeggAttr=wantA}
+  if(!res)return;
   ctRenderer=ctRenderer||L.canvas({padding:.4});const dark=document.body.classList.contains('dim'),op=S.op.mycontour??.95;
   if(S.ct.tint&&res.tris&&res.tris.length){const t=new TintLayer({opacity:op*.85,zIndex:2});t.res=res;t.addTo(g)}
+  ctMinor=L.layerGroup();ctMid=L.layerGroup();const top=lv=>Math.abs(lv/(lv<=100?50:100)-Math.round(lv/(lv<=100?50:100)))<1e-6;
   for(const ln of res.lines){const k=lvClass(ln.lv);
     const st=k===2?{color:dark?'#ffab5e':'#e8761c',weight:1.7,opacity:op}:k===1?{color:dark?'#a9b6ff':'#3b47b8',weight:1.25,opacity:op}:{color:dark?'#7fa6d6':'#4a6fa5',weight:.75,opacity:op*.6};
-    L.polyline(ln.pts,Object.assign({renderer:ctRenderer,interactive:false,smoothFactor:.6},st)).addTo(g)}
+    L.polyline(ln.pts,Object.assign({renderer:ctRenderer,interactive:false,smoothFactor:.6},st)).addTo(k<2?ctMinor:top(ln.lv)?g:ctMid)}
   ctLabelLayer=L.layerGroup().addTo(g);placeLabels();
   if(S.ct.reef&&res.tri){if(!res.reefs)res.reefs=findReefs(res);for(const rf of res.reefs)L.marker([rf.lat,rf.lng],{icon:L.divIcon({className:'reef',html:`<b>▲</b><span>根 ${fmtDepth(rf.d)}m</span>`,iconSize:[0,0]}),keyboard:false,title:`根の候補 水深${fmtDepth(rf.d)}m`}).bindPopup(()=>reefPopup(rf)).addTo(g)}
   ctPtsLayer=null;if(S.ct.pts&&res.P&&res.P.d.length<=30000){ctPtsLayer=L.layerGroup();for(let i=0;i<res.P.d.length;i++)L.circleMarker([res.P.lat[i],res.P.lng[i]],{renderer:ctRenderer,radius:1.4,stroke:false,fillColor:dark?'#ffd36b':'#d6127e',fillOpacity:op*.6,interactive:false}).addTo(ctPtsLayer)}
@@ -1029,16 +1076,16 @@ function rebuildContours(reveal){
   const P=gatherPts(),t0=performance.now();
   try{ctRes=computeContours(P);if(ctRes)ctRes.P=P}catch(e){ctRes=null;toast('等深線を計算できませんでした：'+e.message,5000)}
   drawContours(ctRes);
-  if(st)st.textContent=!P.d.length?'まだ測深データがありません。':!ctRes||!ctRes.tri?'線を引ける三角形がありません。点が3つ以上あるか、「点と点をつなぐ最大距離」を広げてください。':`測深点 ${P.d.length.toLocaleString()}点・水深 ${ctRes.dmin.toFixed(1)}〜${ctRes.dmax.toFixed(1)}m・線 ${ctRes.lines.length.toLocaleString()}本${S.ct.reef&&ctRes.reefs?`・根の候補 ${ctRes.reefs.length}か所`:''}（${Math.round(performance.now()-t0)}ミリ秒）`;
+  if(st)st.textContent=!P.d.length?'まだ測深データがありません。':!ctRes||!ctRes.tri?'線を引ける三角形がありません。点が3つ以上あるか、「点と点をつなぐ最大距離」を広げてください。':`測深点 ${P.d.length.toLocaleString()}点${P.nGrid?`（うち海底地形データ ${P.nGrid.toLocaleString()}点）`:''}・水深 ${ctRes.dmin.toFixed(1)}〜${ctRes.dmax.toFixed(1)}m・線 ${ctRes.lines.length.toLocaleString()}本${S.ct.reef&&ctRes.reefs?`・根の候補 ${ctRes.reefs.length}か所`:''}（${Math.round(performance.now()-t0)}ミリ秒）`;
   if(reveal&&ctRes&&ctRes.tri&&map){if(!S.over.mycontour){S.over.mycontour=true;applyLayers();saveSettings()}
-    let a=90,b=-90,c=180,e=-180;for(let i=0;i<P.d.length;i++){a=Math.min(a,P.lat[i]);b=Math.max(b,P.lat[i]);c=Math.min(c,P.lng[i]);e=Math.max(e,P.lng[i])}
+    let a=90,b=-90,c=180,e=-180;const own=P.g&&P.g.some(v=>!v);for(let i=0;i<P.d.length;i++){if(own&&P.g[i])continue;a=Math.min(a,P.lat[i]);b=Math.max(b,P.lat[i]);c=Math.min(c,P.lng[i]);e=Math.max(e,P.lng[i])}
     closeSheets();show('map');setTimeout(()=>{map.invalidateSize();map.fitBounds([[a,c],[b,e]],{padding:[30,30],maxZoom:17})},50)}
 }
 /* 水深の数字：画面上で重ならない位置にだけ置く（拡大・移動のたびに置き直す） */
 /* 等深線の格：10mごと=2（オレンジ）、5mごと=1（青）、そのほか=0（細線） */
-function lvClass(lv){const e=1e-6;if(Math.abs(lv/10-Math.round(lv/10))<e)return 2;if(Math.abs(lv/5-Math.round(lv/5))<e)return 1;return 0}
+function lvClass(lv){const e=1e-6,m=s=>Math.abs(lv/s-Math.round(lv/s))<e,[A,B]=lv<=100?[10,5]:lv<=400?[50,10]:[100,50];if(m(A))return 2;if(m(B))return 1;return 0}
 /* 水深で海を色分け（浅いほど明るい水色、深いほど青） */
-const TINT=[[0,[214,240,250]],[5,[193,230,246]],[10,[172,218,241]],[20,[148,203,235]],[40,[120,184,226]],[60,[98,166,217]],[90,[76,145,205]],[150,[58,122,190]]];
+const TINT=[[0,[214,240,250]],[5,[193,230,246]],[10,[172,218,241]],[20,[148,203,235]],[40,[120,184,226]],[60,[98,166,217]],[90,[76,145,205]],[150,[58,122,190]],[300,[44,102,172]],[600,[33,82,150]],[1200,[24,62,126]]];
 function tintColor(d){let a=TINT[0],b=TINT[TINT.length-1];for(let i=1;i<TINT.length;i++)if(d<=TINT[i][0]){a=TINT[i-1];b=TINT[i];break}const f=b[0]===a[0]?0:Math.min(1,Math.max(0,(d-a[0])/(b[0]-a[0])));return `rgb(${a[1].map((v,i)=>Math.round(v+(b[1][i]-v)*f)).join(',')})`}
 const TintLayer=L.GridLayer?L.GridLayer.extend({createTile(c){
   const sz=this.getTileSize(),cv=document.createElement('canvas');cv.width=sz.x;cv.height=sz.y;const r=this.res;if(!r||!r.tris)return cv;
@@ -1049,7 +1096,10 @@ const TintLayer=L.GridLayer?L.GridLayer.extend({createTile(c){
     if(Math.max(x1,x2,x3)<0||Math.min(x1,x2,x3)>sz.x||Math.max(y1,y2,y3)<0||Math.min(y1,y2,y3)>sz.y)continue;
     const col=tintColor((sd[a]+sd[b]+sd[e])/3);ctx.fillStyle=col;ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x3,y3);ctx.closePath();ctx.fill();ctx.stroke()}
   return cv}}):null;
-function togglePts(){if(!ctPtsLayer)return;const g=layerOf('mycontour'),want=map.getZoom()>=16;if(want&&!g.hasLayer(ctPtsLayer))g.addLayer(ctPtsLayer);if(!want&&g.hasLayer(ctPtsLayer))g.removeLayer(ctPtsLayer)}
+let ctMinor=null,ctMid=null;
+/* 広く見ているときは太い線（10m・50mごと）だけにして、線が詰まりすぎないようにする */
+function toggleMinor(){if(!map)return;const g=layerOf('mycontour'),z=map.getZoom();for(const [ly,min] of [[ctMinor,12],[ctMid,11]]){if(!ly)continue;const want=z>=min;if(want&&!g.hasLayer(ly))g.addLayer(ly);if(!want&&g.hasLayer(ly))g.removeLayer(ly)}}
+function togglePts(){toggleMinor();if(!ctPtsLayer)return;const g=layerOf('mycontour'),want=map.getZoom()>=16;if(want&&!g.hasLayer(ctPtsLayer))g.addLayer(ctPtsLayer);if(!want&&g.hasLayer(ctPtsLayer))g.removeLayer(ctPtsLayer)}
 function placeLabels(){
   if(!map||!ctLabelLayer)return;ctLabelLayer.clearLayers();if(!ctRes||!S.ct.lbl||map.getZoom()<13)return;
   const z=map.getZoom(),view=map.getBounds().pad(.3),W=34,H=16,boxes=[];let n=0;
@@ -1067,7 +1117,7 @@ const _plSoon=debounce(placeLabels,120);function placeLabelsSoon(){_plSoon()}
 function fmtSpan(z){let lo=Infinity,hi=-Infinity;for(const t of z.t)if(t!=null){if(t<lo)lo=t;if(t>hi)hi=t}if(lo===Infinity)return '日時なし';const f=t=>{const x=new Date(t);return `${x.getFullYear()}/${x.getMonth()+1}/${x.getDate()}`};return f(lo)===f(hi)?f(lo):`${f(lo)}〜${f(hi)}`}
 function renderCtSets(){
   const el=$('#ctSets');if(!soundSets.length){el.innerHTML='<p class="note" style="margin:0">まだありません。魚探データを読み込むか、測深点を手で打ってください。</p>';return}
-  el.innerHTML=soundSets.map(z=>`<div class="opt"><label><input type="checkbox" data-sset="${esc(z.id)}" ${z.on!==false?'checked':''}><span><b>${esc(z.name)}</b><small>${(z.n||0).toLocaleString()}点・${esc(fmtSpan(z))}・${z.tide?`潮位補正済み ${z.tideN||0}点`:'潮位補正なし'}</small></span></label><div class="row" style="margin-left:32px"><button class="btn sm" type="button" data-sdel="${esc(z.id)}">削除</button></div></div>`).join('')}
+  el.innerHTML=soundSets.map(z=>`<div class="opt"><label><input type="checkbox" data-sset="${esc(z.id)}" ${z.on!==false?'checked':''}><span><b>${esc(z.name)}</b><small>${(z.n||0).toLocaleString()}点・${z.grid?'500mメッシュの海底地形（JODC J-EGG500）':`${esc(fmtSpan(z))}・${z.tide?`潮位補正済み ${z.tideN||0}点`:'潮位補正なし'}`}</small></span></label><div class="row" style="margin-left:32px"><button class="btn sm" type="button" data-sdel="${esc(z.id)}">削除</button></div></div>`).join('')}
 function fillCtForm(){$('#ct_sm').value=String(S.ct.sm??2);$('#ct_iv').value=String(S.ct.iv);$('#ct_me').value=String(S.ct.me);$('#ct_off').value=S.ct.off||'';for(const k of ['tide','lbl','pts','use','reef','tint'])$('#ct_'+k).checked=!!S.ct[k];$('#ct_rt').value=String(S.ct.rt??1.5)}
 function openCt(){renderCtSets();fillCtForm();openSheet('#sh-ct');rebuildContours()}
 $('#openCt').addEventListener('click',openCt);
@@ -1080,15 +1130,25 @@ $('#sh-ct').addEventListener('click',async e=>{const b=e.target.closest('[data-s
   await Store.del('sound',z.id);soundSets=soundSets.filter(x=>x!==z);renderCtSets();rebuildContours()});
 $('#ctFile').addEventListener('change',async e=>{
   const files=[...e.target.files];e.target.value='';
-  for(const f of files){try{
-    const txt=await f.text(),isGpx=/\.gpx$/i.test(f.name)||/<gpx[\s>]/i.test(txt.slice(0,3000));const {P,skip}=isGpx?parseGPX(txt):parseCSV(txt);
+  const list=[];for(const f of files){try{const buf=await f.arrayBuffer(),u=new Uint8Array(buf,0,4);
+      if(u[0]===0x50&&u[1]===0x4b&&u[2]===3&&u[3]===4){const ent=await unzipTexts(buf);if(!ent.length)toast(`${f.name}：中に読めるファイルがありません`,5000);for(const e of ent)list.push({name:e.name,text:e.text})}
+      else list.push({name:f.name,text:new TextDecoder().decode(buf)})}catch(err){toast(`${f.name}：${err.message}`,6000)}}
+  let gridAdded=false;
+  for(const f of list){try{
+    const txt=f.text;
+    if(isJEGG(txt)){const G=parseJEGG(txt);
+      if(!G.n){toast(`${f.name}：尾鷲・熊野灘の範囲（${JEGG_BOX[0][0]}〜${JEGG_BOX[1][0]}°N）に入る点がありませんでした。尾鷲沖を含むメッシュか確かめてください`,7000);continue}
+      const z={id:uid(),name:f.name,src:'jegg',grid:true,created:new Date().toISOString(),n:G.n,raw:G.raw,lat:G.lat,lng:G.lng,d:G.d,t:[],tide:null,on:true};
+      await Store.put('sound',z);soundSets.push(z);gridAdded=true;
+      toast(`${f.name}：海底地形データ ${G.n.toLocaleString()}点を読み込みました（尾鷲・熊野灘の範囲だけ）`,4500);continue}
+    const isGpx=/\.gpx$/i.test(f.name)||/<gpx[\s>]/i.test(txt.slice(0,3000));const {P,skip}=isGpx?parseGPX(txt):parseCSV(txt);
     if(P.d.length<3){toast(`${f.name}：水深付きの点が見つかりませんでした`,5000);continue}
     const D=decimate(P,2),z={id:uid(),name:f.name,src:'file',created:new Date().toISOString(),n:D.d.length,raw:P.d.length,lat:D.lat,lng:D.lng,d:D.d,t:D.t,tide:null,on:true};
     if(S.ct.tide)await tideCorrect(z);
     await Store.put('sound',z);soundSets.push(z);
     toast(`${f.name}：${P.d.length.toLocaleString()}点を読み込みました${skip?`（水深のない ${skip}点は除外）`:''}`,4500)
   }catch(err){toast(`${f.name}：${err.message}`,6000)}}
-  renderCtSets();rebuildContours()});
+  renderCtSets();rebuildContours(gridAdded)});
 $('#ctBuild').addEventListener('click',async()=>{if(S.ct.tide)for(const z of soundSets)if(!z.tide)await tideCorrect(z);renderCtSets();rebuildContours(true)});
 /* 測深点を手で打つ */
 function drawManual(){if(!map)return;if(!manualLayer)manualLayer=L.layerGroup().addTo(map);manualLayer.clearLayers();if(!depthMode)return;const z=soundSets.find(x=>x.id===MANUAL);if(!z)return;
