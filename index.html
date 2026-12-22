@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13242e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="尾鷲釣り海図">
+<title>尾鷲・紀北 釣り海図</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light;--ink:#13242e;--bg:#fbfbf2;--panel:#ffffff;--line:#d9e2e6;--sea:#bfe3ee;--mute:#55656d;--mag:#d6127e;--brown:#a8551b;--bar:#13242e;--soft:#eef5f7;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--ink:#e4edf1;--bg:#0d1c24;--panel:#13242e;--line:#2a4552;--sea:#173a4a;--mute:#9fb3bc;--soft:#183240}}
+:root[data-theme=dark]{color-scheme:dark;--ink:#e4edf1;--bg:#0d1c24;--panel:#13242e;--line:#2a4552;--sea:#173a4a;--mute:#9fb3bc;--soft:#183240}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+a{color:var(--mag)}
+[hidden]{display:none!important}
+h2{font-size:22px;line-height:1.2;margin:0}
+h3{font-size:16px;margin:0 0 8px}
+.mute{color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+header{background:var(--bar);color:#fff;padding:calc(var(--sat) + 8px) 14px 8px;display:flex;align-items:center;gap:10px;z-index:1200}
+header h1{font-size:18px;margin:0;font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1 small{font-weight:400;opacity:.7;font-size:12px;margin-left:6px}
+#tideChip{background:rgba(255,255,255,.14);border:0;border-radius:999px;padding:6px 12px;font-size:13px;color:#fff;min-height:36px;white-space:nowrap}
+#tideChip b{color:#ff8cc6;font-weight:700}
+main{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow:auto;display:none;padding:16px 16px 40px;-webkit-overflow-scrolling:touch}
+.view.on{display:block}
+.wrap{max-width:860px;margin:0 auto}
+.vh{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+nav#tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--panel);border-top:1px solid var(--line);padding-bottom:var(--sab);z-index:1200}
+nav#tabs button{border:0;background:none;padding:7px 0 5px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mute);min-height:54px}
+nav#tabs button.on{color:var(--mag);font-weight:700}
+nav#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<header>
+  <h1>尾鷲・紀北 釣り海図<small>尾鷲湾・熊野灘</small></h1>
+  <button id="tideChip" type="button" aria-label="今日の潮">…</button>
+</header>
+
+<main>
+<style>
+#v-map{padding:0;overflow:hidden}
+#map{position:absolute;inset:0;background:var(--sea)}
+.dim #map .leaflet-tile-pane{filter:brightness(.55) saturate(.85)}
+.maperr{position:absolute;z-index:1001;font-size:14px;line-height:1.6;inset:auto 16px 40% 16px;background:var(--panel);padding:16px;border-radius:12px;border:1px solid var(--line)}
+#cross{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;pointer-events:none;z-index:900}
+#cross svg{width:100%;height:100%}
+#filters,#mbar,#dbar{position:absolute;left:10px;right:66px;top:10px;z-index:1000;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+#filters select{height:40px;border-radius:999px;border:1px solid var(--line);background:var(--panel);padding:0 10px;font-size:16px;box-shadow:0 1px 4px rgba(0,0,0,.18);flex:none;max-width:46vw}
+#mbar,#dbar{display:none;flex-wrap:wrap;align-items:center;background:var(--panel);border-radius:12px;padding:8px 10px;box-shadow:0 2px 8px rgba(0,0,0,.25);right:66px;overflow:visible}
+#mbar.on,#dbar.on{display:flex}
+#mbar b,#dbar b{font-size:18px;color:var(--mag);margin-right:auto}
+#mbar small,#dbar small{display:block;color:var(--mute);font-size:12px;width:100%}
+#dbar input{width:6.2em;min-height:40px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:var(--ink)}
+.fabs{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:1000}
+.fab{width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.25);display:grid;place-items:center;padding:0}
+.fab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.fab.on{background:var(--mag);border-color:var(--mag);color:#fff}
+#hud{position:absolute;left:10px;bottom:26px;z-index:1000;background:rgba(13,28,36,.86);color:#fff;border:0;border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.45;text-align:left;max-width:calc(100% - 200px)}
+#hud b{font-size:13px;letter-spacing:.01em}
+#addBtn{position:absolute;right:10px;bottom:26px;z-index:1000;background:var(--mag);color:#fff;border:0;border-radius:999px;padding:0 20px;font-weight:700;font-size:16px;box-shadow:0 4px 14px rgba(214,18,126,.45);min-height:50px}
+#hint{position:absolute;left:10px;right:10px;bottom:112px;z-index:1000;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.2);display:flex;gap:10px;align-items:flex-start}
+#hint p{margin:0;flex:1}
+#hint button{border:0;background:none;color:var(--mute);min-width:44px;min-height:32px}
+.leaflet-control-scale{margin-top:58px!important}
+.leaflet-control-attribution{font-size:10px!important;max-width:60vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dim .leaflet-control-attribution{background:rgba(19,36,46,.85)!important;color:#c9d6dc}
+.dim .leaflet-control-scale-line{background:rgba(19,36,46,.75);color:#fff;border-color:#9fb3bc}
+.leaflet-control-attribution:hover,.leaflet-control-attribution:focus-within{white-space:normal}
+.pt i{display:block;width:16px;height:16px;transform:rotate(45deg);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.55);margin:3px}
+.ptlbl{font-size:12px;font-weight:700;padding:1px 6px;border-radius:6px}
+.lowz .ptlbl{display:none}
+.ptlbl span{font-weight:400;font-size:11px}
+.reef b{position:absolute;transform:translate(-50%,-62%);color:#a8551b;font-size:17px;line-height:1;text-shadow:0 0 3px #fff,0 0 2px #fff}
+.reef span{position:absolute;left:9px;top:-9px;white-space:nowrap;font-size:11px;font-weight:700;color:#7a3a10;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+.dim .reef span,.dim .reef b{color:#ffc58f;text-shadow:0 0 3px #000,0 0 3px #000}
+.sbm span{display:block;font-size:11px;font-weight:700;line-height:16px;text-align:center;border-radius:5px;border:1px solid rgba(0,0,0,.35)}
+.msym svg{display:block}
+.msname span,.msfeat span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;font-size:13px;color:#13242e;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;pointer-events:auto}
+.msfeat span{font-style:italic;font-weight:600;color:#1f4e79;font-size:12px}
+.dim .msname span,.dim .msfeat span{color:#f2f7fa;text-shadow:0 0 3px #000,0 0 3px #000}
+.leaflet-popup-content{font-size:14px;line-height:1.5}
+.leaflet-popup-content table{border-collapse:collapse;margin-top:4px}
+.leaflet-popup-content td{padding:2px 6px 2px 0;vertical-align:top;font-size:13px}
+.leaflet-popup-content td:first-child{color:#55656d;white-space:nowrap}
+.mlbl{background:var(--mag);color:#fff;border:0;font-weight:700;font-size:12px}
+.mlbl::before{display:none}
+.ctlbl{color:#0f3d63;font-size:11px;font-weight:700;line-height:14px;text-align:center;white-space:nowrap;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
+.dim .ctlbl{color:#d6efff;text-shadow:0 0 3px #000,0 0 3px #000}
+</style>
+<section id="v-map" class="view on" aria-label="地図">
+  <div id="map"></div>
+  <div id="cross" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="7" fill="none" stroke="#fff" stroke-width="4"/><circle cx="18" cy="18" r="7" fill="none" stroke="#d6127e" stroke-width="2"/><path d="M18 0v9M18 27v9M0 18h9M27 18h9" stroke="#fff" stroke-width="4"/><path d="M18 1v8M18 27v8M1 18h8M27 18h8" stroke="#d6127e" stroke-width="2"/></svg></div>
+  <div id="filters"></div>
+  <div id="mbar" role="status"><b id="mDist">0 m</b><button class="btn sm" id="mUndo" type="button">戻す</button><button class="btn sm" id="mClear" type="button">消す</button><button class="btn sm pri" id="mEnd" type="button">終了</button><small id="mInfo">地図をタップして点を置くと、距離と方位を測れます</small></div>
+  <div id="dbar" role="group" aria-label="測深点を打つ"><b>測深点</b><input id="dVal" type="number" inputmode="decimal" min="0" step="0.1" placeholder="水深 m" aria-label="水深（m）"><button class="btn sm" id="dCenter" type="button">十字に追加</button><button class="btn sm" id="dGps" type="button">現在地に追加</button><button class="btn sm pri" id="dEnd" type="button">終了</button><small>魚探の表示を入れて追加。地図をタップした場所にも追加できます</small></div>
+  <div class="fabs">
+    <button class="fab" id="bLayers" type="button" aria-label="地図レイヤー" title="地図レイヤー"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".55"/></svg></button>
+    <button class="fab" id="bGps" type="button" aria-label="現在地" title="現在地"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
+    <button class="fab" id="bArea" type="button" aria-label="海域へ移動" title="海域へ移動"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></svg></button>
+    <button class="fab" id="bMeasure" type="button" aria-label="距離・方位を測る" title="距離・方位を測る"><svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21z"/><path d="m7 13 2 2M10 10l2 2M13 7l2 2"/></svg></button>
+  </div>
+  <div id="hint" hidden><p>地図を<b>長押し</b>するとその場所に記録できます。右下のボタンは<b>十字の位置</b>を記録します。</p><button type="button" id="hintX" aria-label="閉じる">閉じる</button></div>
+  <button id="hud" type="button" title="タップで座標をコピー"><b id="hudPos">—</b><br><span id="hudSub">十字の位置</span></button>
+  <button id="addBtn" type="button">＋ ここを記録</button>
+</section>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tools input[type=search]{flex:1 1 200px}
+.tools input,.tools select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 10px;font-size:16px}
+.rec{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:8px;width:100%;text-align:left}
+.rec b{display:block;font-size:16px}
+.rec small{display:block;color:var(--mute);font-size:13px;line-height:1.45}
+.rec .memo{color:var(--ink);opacity:.8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rec .tag{font-size:12px;color:var(--mute);white-space:nowrap}
+.dot{width:14px;height:14px;border-radius:50%;margin-top:4px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.dot.dia{border-radius:2px;transform:rotate(45deg);width:12px;height:12px;margin:5px 1px 0}
+.empty{padding:28px 16px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+</style>
+<section id="v-list" class="view" aria-label="記録一覧">
+  <div class="wrap">
+    <div class="vh"><h2>記録一覧</h2><span id="listCount" class="mute"></span></div>
+    <div class="tools"><input type="search" id="q" placeholder="魚種・釣法・エサ・メモで検索" aria-label="検索"><div id="filters2" class="tools" style="margin:0"></div></div>
+    <div id="list"></div>
+  </div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi small{display:block;color:var(--mute);font-size:12px}
+.kpi b{display:block;font-size:24px;line-height:1.15;margin-top:2px}
+.kpi b.acc{color:var(--mag)}
+.kpi span{font-size:12px;color:var(--mute)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.cards .card{margin:0}
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:6.8em minmax(0,1fr) 6.2em;align-items:center;gap:8px;font-size:14px}
+.bar .tr{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}
+.bar .tr i{display:block;height:100%;background:#7fa3b3;border-radius:7px}
+.bar.top .tr i{background:var(--mag)}
+.bar em{font-style:normal;text-align:right;font-size:13px;white-space:nowrap}
+.bar em b{font-size:15px}
+</style>
+<section id="v-stats" class="view" aria-label="分析">
+  <div class="wrap">
+    <div class="vh"><h2>釣果の分析</h2></div>
+    <div class="tools"><select id="st_sp" aria-label="魚種"></select><select id="st_per" aria-label="期間"></select></div>
+    <div id="statsBody"></div>
+  </div>
+</section>
+
+<style>
+#tideSvg{width:100%;height:180px;display:block}
+#tideSvg text{font-size:11px;fill:var(--mute)}
+#tideSvg .lab{fill:var(--ink);font-weight:700;font-size:12px}
+.exs{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:14px}
+.exs span b{color:var(--mag)}
+table.hr{border-collapse:collapse;width:100%;font-size:14px;min-width:520px}
+table.hr th,table.hr td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.hr th:first-child,table.hr td:first-child{text-align:left}
+table.hr thead th{font-size:12px;color:var(--mute);font-weight:600}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);background:var(--panel)}
+</style>
+<section id="v-sea" class="view" aria-label="海況・潮">
+  <div class="wrap">
+    <div class="vh"><h2>海況・潮</h2></div>
+    <div class="tools"><input type="date" id="sea_d" aria-label="日付"><button class="btn" id="sea_bay" type="button">尾鷲湾で見る</button><button class="btn" id="sea_here" type="button">地図の中心で見る</button><button class="btn" id="sea_gps" type="button">現在地で見る</button></div>
+    <p class="mute" id="sea_loc" style="margin:-4px 0 12px;font-size:14px"></p>
+    <div class="kpis" id="sea_k"></div>
+    <div class="card"><h3>潮位グラフ</h3><svg id="tideSvg" role="img" aria-label="潮位グラフ"></svg><div class="exs" id="tideEx"></div><p class="note">潮位はOpen-Meteoの海洋モデル（約8km格子・平均海面基準）による目安です。港の正確な満干時刻は気象庁の潮位表で確認してください。灰色は夜間。</p></div>
+    <div class="card"><h3>時間ごとの天気・風・波・水温</h3><div class="scroll"><table class="hr" id="seaTbl"></table></div><p class="note" id="seaSrc"></p></div>
+    <div class="card"><h3>公式情報</h3><div class="links" id="seaLinks"></div></div>
+  </div>
+</section>
+
+<style>
+.set{display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-weight:600;font-size:15px}
+.btn.sm{min-height:36px;padding:0 10px;font-size:14px}
+.btn.pri{background:var(--mag);border-color:var(--mag);color:#fff}
+.btn.ink{background:var(--bar);border-color:var(--bar);color:#fff}
+.btn.danger{background:#b3261e;border-color:#b3261e;color:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:0 16px;min-height:42px;font-weight:600}
+.seg button.on{background:var(--bar);color:#fff}
+.src{font-size:13px;line-height:1.7;color:var(--mute)}
+.src li{margin-bottom:2px}
+</style>
+<section id="v-set" class="view" aria-label="設定とデータ">
+  <div class="wrap">
+    <div class="vh"><h2>設定とデータ</h2></div>
+    <div class="card"><h3>データの保存</h3>
+      <p id="storeInfo" class="mute" style="margin:0 0 10px;font-size:14px"></p>
+      <div class="row"><button class="btn ink" id="exJson" type="button">バックアップ（写真込み）</button><button class="btn" id="exJsonLite" type="button">バックアップ（写真なし）</button><button class="btn" id="exCsv" type="button">表計算用CSV</button><label class="btn" style="display:inline-flex;align-items:center">バックアップから復元<input type="file" id="imJson" accept="application/json,.json" hidden></label></div>
+      <p class="note">記録はこの端末のブラウザ内に保存されます。機種変更やブラウザのデータ削除に備えて、ときどきバックアップしてください。iPhoneはホーム画面に追加したアプリとSafariで保存場所が別になります。</p>
+      <div class="row" style="margin-top:10px"><button class="btn" id="persistBtn" type="button">消えにくい保存を要求</button></div>
+    </div>
+    <div class="card"><h3>海しる（海上保安庁）の海図情報</h3>
+      <p class="note" style="margin:0 0 10px">底質（砂・泥・石・岩など）、海底障害物、沈船、定置網の区域、島や海底地形の名前を地図に重ねるには、海しるAPIのサブスクリプションキーを入れてください。キーは開発者ポータルで利用登録すると発行されます。入れたキーはこの端末の中だけに保存します。</p>
+      <div class="row"><input id="msKey" type="password" autocomplete="off" spellcheck="false" aria-label="海しるAPIのサブスクリプションキー" placeholder="サブスクリプションキー" style="flex:1 1 220px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px"><button class="btn ink" id="msSave" type="button">保存して接続を確かめる</button></div>
+      <p class="note" id="msInfo"></p>
+      <div class="links" style="margin-top:8px"><a href="https://portal.msil.go.jp/" target="_blank" rel="noopener">海しるAPI 開発者ポータル</a></div>
+    </div>
+    <div class="card"><h3>ポイントの取り込み</h3>
+      <p class="note" style="margin:0 0 10px">魚探やプロッターに登録してあるウェイポイント（GPXファイル）を、そのままポイントとして取り込みます。名前・水深・メモも引き継ぎます。</p>
+      <label class="btn ink" style="display:inline-flex;align-items:center">ウェイポイント（GPX）を取り込む<input type="file" id="imWpt" accept=".gpx,application/gpx+xml" hidden></label>
+      <div class="row" style="margin-top:10px"><label class="f" style="flex:1 1 220px">釣果をポイントにまとめる範囲<select id="ptR"><option value="150">150 m以内</option><option value="300">300 m以内</option><option value="500">500 m以内</option><option value="1000">1 km以内</option></select></label></div>
+      <p class="note">釣果は、記録のときに選んだポイント、選んでいなければこの範囲でいちばん近いポイントにまとめて表示します。</p>
+    </div>
+    <div class="card"><h3>表示</h3>
+      <div class="row"><span>画面の色</span><div class="seg" id="themeSeg"><button type="button" data-v="auto">自動</button><button type="button" data-v="light">昼</button><button type="button" data-v="dark">夜（地図を減光）</button></div></div>
+      <p class="note" style="margin:10px 0 6px" id="homeInfo"></p><div class="row"><button class="btn" id="setHome" type="button">いまの地図の位置を起動時の位置にする</button><button class="btn" id="resetHome" type="button">起動時は尾鷲湾に戻す</button></div>
+    </div>
+    <div class="card"><h3>地図データの出典</h3>
+      <ul class="src">
+        <li>標準地図・淡色地図・航空写真：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院 地理院タイル</a></li>
+        <li>水深の段彩：<a href="https://www.gebco.net/" target="_blank" rel="noopener">GEBCO Compilation Group, GEBCO Grid</a>（WMS）</li>
+        <li>航路標識：<a href="https://www.openseamap.org/" target="_blank" rel="noopener">© OpenSeaMap contributors</a></li>
+        <li>海底地形（広域）：Tiles © Esri — Sources: GEBCO, NOAA, CHS, OSU, UNH, CSUMB, National Geographic, DeLorme, NAVTEQ, Esri</li>
+        <li>天気・波・水温・潮位モデル：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>（CC BY 4.0）</li>
+        <li>潮名は月齢からの慣用的な目安、日の出入りと月齢は SunCalc で計算しています。</li>
+        <li>底質・海底障害物・沈船・定置漁業権・島名・海底地形名：<a href="https://www.msil.go.jp/" target="_blank" rel="noopener">海しる（海上保安庁）</a>。このサービスは、海しるAPIを利用して取得した情報をもとに作成しているが、サービスの内容は海上保安庁によって保証されたものではない。</li>
+      </ul>
+      <p class="note"><b>航海用ではありません。</b>表示する地図・水深・底質は釣りの記録と目安のためのもので、海上保安庁の海図の代わりにはなりません。船の航行には正規の海図を使ってください。</p>
+    </div>
+    <div class="card"><h3>すべての記録を削除</h3><p class="note" style="margin:0 0 10px">先にバックアップを取ってください。元に戻せません。</p><button class="btn danger" id="wipe" type="button">すべて削除</button></div>
+  </div>
+</section>
+</main>
+
+<nav id="tabs" aria-label="画面切替">
+  <button type="button" data-v="map" class="on"><svg viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>地図</button>
+  <button type="button" data-v="list"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>記録</button>
+  <button type="button" data-v="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>分析</button>
+  <button type="button" data-v="sea"><svg viewBox="0 0 24 24"><path d="M2 9c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg>海況・潮</button>
+  <button type="button" data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>設定</button>
+</nav>
+</div>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(5,15,20,.5);z-index:2000;display:none}
+.scrim.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92dvh;max-height:92vh;background:var(--panel);border-radius:16px 16px 0 0;z-index:2001;display:none;flex-direction:column;box-shadow:0 -6px 24px rgba(0,0,0,.3);max-width:760px;margin:0 auto}
+@supports (height:1dvh){.sheet{max-height:92dvh}}
+.sheet.on{display:flex}
+.sheet .hd{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.sheet .hd h2{flex:1;font-size:19px}
+.sheet .bd{overflow:auto;padding:14px 16px calc(24px + var(--sab));-webkit-overflow-scrolling:touch}
+.x{border:0;background:var(--soft);border-radius:10px;min-height:40px;padding:0 14px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:12px}
+.full{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+label.f input,label.f select,label.f textarea{font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;width:100%}
+label.ck{flex-direction:row;align-items:center;gap:8px;font-size:15px;color:var(--ink);min-height:44px}
+label.ck input{width:22px;height:22px;min-height:0}
+.locrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--soft);border-radius:10px;padding:8px 10px;font-size:14px}
+.locrow b{margin-right:auto}
+.auto{font-size:14px;background:var(--soft);border-radius:10px;padding:8px 10px}
+.auto b{color:var(--mag)}
+details.cond{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+details.cond summary{min-height:46px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+details.cond[open]{padding-bottom:12px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.thumbs figure{margin:0;position:relative;width:88px;height:88px;border-radius:10px;overflow:hidden;background:var(--soft)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs button{position:absolute;top:2px;right:2px;border:0;background:rgba(0,0,0,.65);color:#fff;border-radius:8px;min-width:32px;min-height:28px;font-size:12px}
+.actions{position:sticky;bottom:-24px;background:var(--panel);padding:12px 0 4px;margin-top:12px;display:flex;gap:8px}
+.actions .pri{flex:1}
+#form.k-point .c,#form.k-catch .p{display:none}
+.opt{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.opt label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.opt input[type=radio],.opt input[type=checkbox]{width:22px;height:22px;margin-top:2px;flex:none}
+.opt b{display:block;font-size:15px}
+.opt small{display:block;color:var(--mute);font-size:13px;line-height:1.45}
+.opt input[type=range]{width:100%;margin-left:32px;max-width:calc(100% - 32px)}
+.custom{display:grid;gap:8px;margin-top:8px}
+.custom input{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
+dl.kv{display:grid;grid-template-columns:7em minmax(0,1fr);gap:6px 10px;margin:12px 0;font-size:15px}
+dl.kv dt{color:var(--mute);font-size:13px;padding-top:2px}
+dl.kv dd{margin:0;overflow-wrap:anywhere}
+.photos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
+.photos img{height:220px;border-radius:12px;scroll-snap-align:start;flex:none;max-width:90%;object-fit:cover}
+#ask{position:fixed;left:16px;right:16px;top:30%;max-width:420px;margin:0 auto;background:var(--panel);border-radius:14px;padding:18px;z-index:3001;display:none;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+#ask.on{display:block}
+#ask p{margin:0 0 14px;white-space:pre-line}
+#askScrim{z-index:3000}
+#toast{position:fixed;left:50%;bottom:calc(164px + var(--sab));transform:translateX(-50%);background:#13242e;color:#fff;padding:10px 16px;border-radius:10px;z-index:4000;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+</style>
+<div class="scrim" id="scrim"></div>
+
+<div class="sheet" id="sh-form" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+  <div class="hd"><h2 id="formTitle">記録する</h2><button class="x" type="button" data-close>閉じる</button></div>
+  <div class="bd">
+    <form id="form" class="k-catch" novalidate>
+      <div class="seg" id="kindSeg" role="tablist"><button type="button" data-k="catch" class="on">釣果</button><button type="button" data-k="point">ポイント</button></div>
+      <div class="grid">
+        <div class="full locrow"><b id="f_loc">—</b><button class="btn sm" type="button" id="f_useCenter">地図の中心に</button><button class="btn sm" type="button" id="f_useGps">現在地に</button></div>
+        <label class="f full">日時<input type="datetime-local" id="f_t"></label>
+        <div class="full auto" id="f_auto"></div>
+        <label class="f full c">魚種<input id="f_species" list="dl_species" autocomplete="off" placeholder="例：ブリ"></label>
+        <label class="f full p">ポイント名<input id="f_name" autocomplete="off" placeholder="例：弁財島の沖の根"></label>
+        <label class="f full p">釣れる魚・狙える魚<input id="f_targets" autocomplete="off" placeholder="例：マダイ、ハマチ、イサキ"></label>
+        <label class="f full c">ポイント<select id="f_point"></select></label>
+        <label class="f c">匹数<input id="f_n" type="number" inputmode="numeric" min="0" step="1"></label>
+        <label class="f ck c"><input type="checkbox" id="f_skunk">釣れなかった</label>
+        <label class="f c">全長（cm）<input id="f_len" type="number" inputmode="decimal" min="0" step="0.1"></label>
+        <label class="f c">重さ（g）<input id="f_wt" type="number" inputmode="decimal" min="0" step="1"></label>
+        <label class="f full c">釣法<select id="f_method"></select></label>
+        <label class="f full p">種別<select id="f_ptype"></select></label>
+        <label class="f">水深・タナ（m）<input id="f_depth" type="number" inputmode="decimal" min="0" step="0.1"></label>
+        <label class="f">底質<select id="f_bottom"></select></label>
+        <label class="f full c">仕掛け・エサ・ルアー<input id="f_rig" autocomplete="off" placeholder="例：メタルジグ 60g、オキアミ"></label>
+      </div>
+      <details class="cond c" id="condBox">
+        <summary>海況（天気・風・波・水温・潮位）</summary>
+        <button class="btn ink" type="button" id="f_fetch" style="width:100%">この日時・場所の海況を自動で入れる</button>
+        <p class="note" id="f_fetchNote">Open-Meteoから取得します（通信が必要）。手で書き換えもできます。</p>
+        <div class="grid">
+          <label class="f">天気<select id="f_weather"></select></label>
+          <label class="f">気温（℃）<input id="f_temp" type="number" inputmode="decimal" step="0.1"></label>
+          <label class="f">風向<select id="f_windDir"></select></label>
+          <label class="f">風速（m/s）<input id="f_wind" type="number" inputmode="decimal" min="0" step="0.1"></label>
+          <label class="f">気圧（hPa）<input id="f_press" type="number" inputmode="decimal" step="1"></label>
+          <label class="f">波高（m）<input id="f_wave" type="number" inputmode="decimal" min="0" step="0.1"></label>
+          <label class="f">水温（℃）<input id="f_sst" type="number" inputmode="decimal" step="0.1"></label>
+          <label class="f">潮位（cm・目安）<input id="f_level" type="number" inputmode="decimal" step="1"></label>
+          <label class="f full">潮の動き<input id="f_stage" autocomplete="off" placeholder="例：上げ3分"></label>
+        </div>
+      </details>
+      <div class="grid">
+        <label class="f full">メモ<textarea id="f_memo" rows="3" placeholder="潮目、ベイト、反応の出た時間など"></textarea></label>
+        <div class="full"><label class="btn" style="display:inline-flex;align-items:center">写真を追加<input type="file" id="f_photo" accept="image/*" multiple hidden></label><div class="thumbs" id="f_thumbs"></div></div>
+      </div>
+      <div class="actions"><button type="submit" class="btn pri" id="f_save">保存する</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="sheet" id="sh-detail" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="hd"><h2 id="dTitle">記録</h2><button class="x" type="button" data-close>閉じる</button></div>
+  <div class="bd" id="dBody"></div>
+</div>
+
+<div class="sheet" id="sh-area" role="dialog" aria-modal="true" aria-labelledby="aTitle">
+  <div class="hd"><h2 id="aTitle">海域へ移動</h2><button class="x" type="button" data-close>閉じる</button></div>
+  <div class="bd"><div class="areas" id="areaList"></div><p class="note">位置は町の代表地点をもとにした目安の範囲です。</p></div>
+</div>
+<style>.areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.areas button{min-height:56px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-align:left;padding:8px 12px;font-weight:700;font-size:15px}.areas button small{display:block;font-weight:400;font-size:12px;color:var(--mute)}.areas button.main{background:var(--bar);color:#fff;border-color:var(--bar)}.areas button.main small{color:#cfe0e8}</style>
+<div class="sheet" id="sh-layers" role="dialog" aria-modal="true" aria-labelledby="lTitle">
+  <div class="hd"><h2 id="lTitle">地図レイヤー</h2><button class="x" type="button" data-close>閉じる</button></div>
+  <div class="bd">
+    <h3>ベース地図</h3><div id="baseList"></div>
+    <h3 style="margin-top:16px">重ねて表示</h3><div id="overList"></div>
+    <h3 style="margin-top:16px">海図の情報（海しる・海上保安庁）</h3><div id="msList"></div><p class="note" id="msStat"></p>
+
+    <button class="btn ink" type="button" id="openCt" style="width:100%;margin-top:12px">魚探データから細かい等深線をつくる</button>
+    <p class="note">公的な等深線は、熊野灘の沿岸では無料で使える細かいものがありません（GEBCOは約450m格子の色分け、海上保安庁「海しる」APIの等深線は20m・50m・100mなどの間隔で、APIキーが必要）。そのため、魚探のログや自分で打った測深点から1m単位の等深線を描けるようにしています。</p>
+    <h3 style="margin-top:16px">自分で追加するレイヤー</h3>
+    <div id="customList"></div>
+    <div class="custom">
+      <input id="cName" placeholder="名前（例：海しる 底質）" autocomplete="off">
+      <input id="cUrl" placeholder="https://…/{z}/{x}/{y}.png" autocomplete="off" inputmode="url">
+      <button class="btn ink" type="button" id="cAdd">レイヤーを追加</button>
+      <p class="note">{z}・{x}・{y} を含むタイルURLなら登録できます。海上保安庁「海しる」のAPI（利用登録が必要）など、URLだけで画像タイルを取得できるサービスに使えます。</p>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sh-ct" role="dialog" aria-modal="true" aria-labelledby="ctTitle">
+  <div class="hd"><h2 id="ctTitle">等深線をつくる</h2><button class="x" type="button" data-close>閉じる</button></div>
+  <div class="bd">
+    <p style="margin:0 0 10px">魚探のログ（GPX・CSV）や、手で打った測深点から等深線を描きます。線は<b>データのある範囲だけ</b>に引かれ、測った場所が多いほど細かく正確になります。</p>
+    <div class="row"><label class="btn ink" style="display:inline-flex;align-items:center">魚探データを読み込む<input type="file" id="ctFile" accept=".gpx,.csv,.tsv,.txt,application/gpx+xml,text/csv,text/plain" multiple hidden></label><button class="btn" type="button" id="ctManual">測深点を手で打つ</button></div>
+    <h3 style="margin-top:16px">測深データ</h3>
+    <div id="ctSets"></div>
+    <h3 style="margin-top:16px">描き方</h3>
+    <div class="grid" style="margin-top:0">
+      <label class="f">線の間隔<select id="ct_iv"><option value="0.5">0.5 m</option><option value="1">1 m</option><option value="2">2 m</option><option value="5">5 m</option><option value="10">10 m</option></select></label>
+      <label class="f">点と点をつなぐ最大距離<select id="ct_me"><option value="50">50 m</option><option value="100">100 m</option><option value="150">150 m</option><option value="300">300 m</option><option value="600">600 m</option></select></label>
+      <label class="f">線のなめらかさ<select id="ct_sm"><option value="0">そのまま</option><option value="1">弱</option><option value="2">中</option><option value="4">強</option></select></label>
+      <label class="f">振動子の深さ（m）<input id="ct_off" type="number" inputmode="decimal" step="0.1" min="0"></label>
+      <label class="f ck"><input type="checkbox" id="ct_tide">潮位補正をする</label>
+      <label class="f ck"><input type="checkbox" id="ct_lbl">水深の数字を表示</label>
+      <label class="f ck"><input type="checkbox" id="ct_pts">測深点も表示（大きく拡大したとき）</label>
+      <label class="f ck full"><input type="checkbox" id="ct_use">ポイント記録の「水深」も使う</label>
+      <label class="f ck"><input type="checkbox" id="ct_reef">根を自動で探す</label>
+      <label class="f">根とみなす高さ<select id="ct_rt"><option value="1">周囲より1m以上</option><option value="1.5">1.5m以上</option><option value="2">2m以上</option><option value="3">3m以上</option></select></label>
+    </div>
+    <div class="actions"><button class="btn pri" type="button" id="ctBuild">等深線を描いて地図で見る</button></div>
+    <p class="note" id="ctStat"></p>
+    <details class="cond"><summary>読み込めるファイルと補正のしくみ</summary>
+      <ul class="src">
+        <li><b>GPX</b>：トラックやウェイポイントに水深（Depth）が入っているもの。ガーミンのトラックポイント拡張などに対応。水深がマイナスの標高（ele）で入っているものも読み込みます。</li>
+        <li><b>CSV・TSV</b>：緯度・経度・水深（あれば日時）の列があるもの。見出し例：<code>lat,lon,depth,time</code>。列名に ft・feet があればメートルに換算します。</li>
+        <li>機種独自の形式は、メーカーのソフトなどでGPXかCSVに書き出してから読み込んでください。</li>
+        <li><b>潮位補正</b>：魚探の水深はそのときの潮位を含みます。日時のある点は、Open-Meteoの潮位モデル（目安）で平均海面を基準にした水深に直します。海図の水深は最低水面が基準なので、海図より少し深く出ます。</li>
+        <li><b>振動子の深さ</b>：船底などに付けた振動子の、水面からの深さを足します。</li>
+        <li><b>根の自動検出</b>：半径40m以内でいちばん浅く、まわり（40〜110m）の平均より設定値以上浅い場所に「▲根」の印を付けます。測った線が少ない場所やデータの端では、見落としや誤検出があります。印をタップするとポイントとして登録できます。</li>
+        <li><b>なめらかさ</b>：魚探の細かなブレで線がギザギザになるのを、となりの測深点との平均でならします。強くするほど小さな起伏も丸くなります。</li>
+        <li>近い点どうしを三角形でつないで描くため、「つなぐ最大距離」より離れた点の間には線を引きません。航跡の間隔が広いときは距離を大きくしてください。</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<div class="scrim" id="askScrim"></div>
+<div id="ask" role="alertdialog" aria-modal="true"><p id="askMsg"></p><div class="row" style="justify-content:flex-end"><button class="btn" id="askNo" type="button">やめる</button><button class="btn pri" id="askOk" type="button">OK</button></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<datalist id="dl_species"></datalist>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/delaunator@5.0.1/delaunator.min.js"></script>
+<script>
+{
+'use strict';
+/* ---------- 小道具 ---------- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const localISO=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseLocal=s=>{const [d,t='00:00']=String(s).split('T');const [y,m,dd]=d.split('-').map(Number);const [h,mi]=t.split(':').map(Number);return new Date(y,(m||1)-1,dd||1,h||0,mi||0)};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const hm=d=>d&&!isNaN(d)?`${d.getHours()}:${pad(d.getMinutes())}`:'—';
+const WD='日月火水木金土';
+const fmtDT=s=>{if(!s)return '';const d=parseLocal(s);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) ${hm(d)}`};
+const num=v=>{if(v===''||v==null)return null;const n=parseFloat(v);return isFinite(n)?n:null};
+const toast=(m,ms=2800)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms)};
+window.addEventListener('error',e=>{if(String(e.filename||'').includes('msil.go.jp'))return;toast('エラー：'+(e.message||'不明'),5000)});
+const debounce=(f,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f(...a),ms)}};
+const dmm=(v,p,n)=>{const s=v<0?n:p;v=Math.abs(v);const d=Math.floor(v);let m=(v-d)*60;return `${d}°${m.toFixed(3).padStart(6,'0')}′${s}`};
+const fmtDist=m=>m<1000?`${Math.round(m)} m`:`${(m/1000).toFixed(2)} km`;
+
+/* ---------- 定数 ---------- */
+const SPECIES=['ブリ','メジロ','ハマチ','ツバス','カンパチ','ヒラマサ','マダイ','イサキ','アジ','サバ','カツオ','ソウダガツオ','シイラ','サワラ','タチウオ','アオリイカ','ケンサキイカ','ヤリイカ','コウイカ','マダコ','カサゴ（ガシラ）','オオモンハタ','アカハタ','キジハタ（アコウ）','クエ','イシダイ','グレ（メジナ）','チヌ（クロダイ）','スズキ（シーバス）','ヒラメ','マゴチ','カワハギ','ウマヅラハギ','キス','メバル','イワシ'];
+const METHODS=['','タイラバ','オフショアジギング','落とし込み','泳がせ','イカメタル','ティップラン','一つテンヤ','天秤ふかせ','ショアジギング','エギング','フカセ','カゴ釣り','サビキ','ちょい投げ','投げ釣り','ぶっこみ','穴釣り','ルアー（プラグ）','ワーム','トローリング','その他'];
+const BOTTOMS=[['','—','#ffffff'],['岩礁','岩礁','#7a4a2a'],['砂','砂','#e2bf5c'],['泥','泥','#6b6b4b'],['砂泥','砂泥','#b0925a'],['礫','礫・石','#8f9aa0'],['貝殻','貝殻','#e9dfcf'],['海藻帯','海藻帯','#3f8a4a'],['人工漁礁','人工漁礁','#d6127e'],['不明','不明','#c7d3d8']];
+const bcol=k=>(BOTTOMS.find(b=>b[0]===k)||BOTTOMS[0])[2];
+const PTYPES=['','根・岩礁','瀬・堆','漁礁','沈船','定置網まわり','かけ上がり','潮目','船道','堤防・波止','磯','砂浜','河口','その他'];
+const DIRS=['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
+const dir16=deg=>deg==null?'':DIRS[Math.round(((deg%360)+360)%360/22.5)%16];
+const WEATHERS=['','快晴','晴れ','くもり','雨','雪','霧','雷雨'];
+const wmo=c=>c==null?'':c===0?'快晴':c<=2?'晴れ':c===3?'くもり':c<=48?'霧':c<=67?'雨':c<=77?'雪':c<=82?'雨':c<=86?'雪':'雷雨';
+const PAL=['#e4572e','#1f6fb4','#2a9d8f','#e0a800','#8e44ad','#f28e2b','#3a86ff','#5a8f3e','#bc4749','#118ab2','#ef476f','#7f5539'];
+const spColor=s=>{if(!s)return '#55656d';let h=0;for(const ch of s)h=(h*31+ch.codePointAt(0))>>>0;return PAL[h%PAL.length]};
+/* 月齢（四捨五入）→潮名。日本の釣りで一般的な慣用表 */
+const TIDE=['大潮','大潮','大潮','中潮','中潮','中潮','中潮','小潮','小潮','小潮','長潮','若潮','中潮','中潮','大潮','大潮','大潮','大潮','中潮','中潮','中潮','中潮','小潮','小潮','小潮','長潮','若潮','中潮','中潮','大潮'];
+const SYN=29.530589;
+/* 尾鷲湾と、尾鷲市・紀北町の海域（範囲は各町の代表地点からの目安） */
+const OWASE_BAY=[[34.035,136.19],[34.10,136.30]];
+const AREAS=[
+  {n:'尾鷲湾',d:'尾鷲港〜須賀利・湾口',b:OWASE_BAY},
+  {n:'引本湾・島勝浦',d:'紀北町海山区の海',b:[[34.085,136.235],[34.135,136.325]]},
+  {n:'須賀利・湾口',d:'尾鷲湾の出入口',b:[[34.07,136.26],[34.115,136.32]]},
+  {n:'九鬼・早田',d:'尾鷲湾の南',b:[[34.0,136.225],[34.055,136.30]]},
+  {n:'三木浦・古江',d:'三木里湾まわり',b:[[33.965,136.195],[34.015,136.275]]},
+  {n:'賀田湾',d:'曽根・梶賀・賀田',b:[[33.955,136.125],[34.01,136.22]]},
+  {n:'紀伊長島',d:'長島港・三浦まわり',b:[[34.17,136.30],[34.245,136.40]]},
+  {n:'熊野灘（沖まで広く）',d:'紀北町〜尾鷲市の沖',b:[[33.9,136.10],[34.26,136.55]]}];
+const moonAge=d=>window.SunCalc?SunCalc.getMoonIllumination(d).phase*SYN:((((d-Date.UTC(2000,0,6,18,14))/864e5)%SYN)+SYN)%SYN;
+const tideOf=dateLike=>{const d=new Date(dateLike);d.setHours(12,0,0,0);const a=moonAge(d);return {name:TIDE[Math.round(a)%30],age:Math.round(a*10)/10}};
+const sunOf=(dateLike,lat,lng)=>{if(!window.SunCalc)return null;const d=new Date(dateLike);d.setHours(12,0,0,0);return SunCalc.getTimes(d,lat,lng)};
+const lightOf=(dt,lat,lng)=>{const s=sunOf(dt,lat,lng);if(!s)return null;const t=dt.getTime(),H=36e5;
+  if(t>=s.dawn-0&&t<=s.sunrise.getTime()+H)return '朝マヅメ';if(t>=s.sunset.getTime()-H&&t<=s.dusk.getTime())return '夕マヅメ';if(t>s.sunrise.getTime()+H&&t<s.sunset.getTime()-H)return '日中';return '夜'};
+
+/* ---------- 保存（IndexedDB） ---------- */
+const Store={db:null,mem:{recs:new Map(),photos:new Map(),sound:new Map(),kv:new Map()},
+  async init(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('tsuri-kaizu-note',2);r.onupgradeneeded=()=>{const d=r.result;for(const n of ['recs','photos','sound'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'});if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv',{keyPath:'k'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))})}catch(e){this.db=null}},
+  req(store,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(store,mode);const q=fn(t.objectStore(store));t.oncomplete=()=>res(q?q.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+  async all(s){if(!this.db)return [...this.mem[s].values()];return this.req(s,'readonly',o=>o.getAll())},
+  async get(s,id){if(!this.db)return this.mem[s].get(id);return this.req(s,'readonly',o=>o.get(id))},
+  async put(s,v){if(!this.db){this.mem[s].set(v.id??v.k,v);return}return this.req(s,'readwrite',o=>o.put(v))},
+  async del(s,id){if(!this.db){this.mem[s].delete(id);return}return this.req(s,'readwrite',o=>o.delete(id))},
+  async clear(s){if(!this.db){this.mem[s].clear();return}return this.req(s,'readwrite',o=>o.clear())},
+  async getKV(k){const r=await this.get('kv',k);return r?r.v:undefined},
+  setKV(k,v){return this.put('kv',{k,v})}};
+
+/* ---------- 状態 ---------- */
+const DEF={view:{lat:34.07,lng:136.235,z:12},home:null,base:'std',over:{depth:false,seamark:true,ccm:false,mycontour:true,names:false},op:{depth:.55,ccm:.85,seamark:1,mycontour:.95,names:.5},custom:[],theme:'auto',hint:true,ct:{iv:1,me:150,off:0,sm:2,tide:true,lbl:true,pts:false,use:true,reef:true,rt:1.5},ptR:300,msil:{key:'',on:{seabed:true,obstr:true,wreck:true,teichi:true,island:true,feat:true}}};
+let S=JSON.parse(JSON.stringify(DEF));
+let recs=[];
+const F={kind:'all',sp:'',per:'all'};
+const saveNow=()=>Store.setKV('settings',S).catch(()=>{}),saveSettings=debounce(saveNow,400);
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow()});addEventListener('pagehide',saveNow);
+const byTime=(a,b)=>(b.t||'').localeCompare(a.t||'');
+
+/* ---------- 地図 ---------- */
+let map=null,markerLayer,measureLayer,gpsLayer,curBase=null;
+const layerCache={};
+const GSI='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>';
+const gsi=(id,ext,o={})=>L.tileLayer(`https://cyberjapandata.gsi.go.jp/xyz/${id}/{z}/{x}/{y}.${ext}`,Object.assign({maxNativeZoom:18,maxZoom:19,attribution:GSI,zIndex:1},o));
+const BASES={
+  std:{name:'標準地図（地理院）',desc:'港・漁港・防波堤・地名がわかる基本の地図',make:()=>gsi('std','png')},
+  pale:{name:'淡色地図（地理院）',desc:'重ねた水深や記録が見やすい薄い地図',make:()=>gsi('pale','png')},
+  photo:{name:'航空写真（地理院）',desc:'磯・岩礁・藻場の見当をつけるのに便利',make:()=>gsi('seamlessphoto','jpg')},
+  ocean:{name:'海底地形（Esri・広域）',desc:'沖合の大きな海底地形。拡大すると粗くなります',make:()=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:10,maxZoom:19,zIndex:1,attribution:'Tiles © Esri — GEBCO, NOAA, CHS, OSU, UNH, CSUMB, National Geographic, DeLorme, NAVTEQ, Esri'})}
+};
+const OVERS={
+  names:{name:'地名・島名（地理院の標準地図を重ねる）',desc:'航空写真の上に地名や島名を出したいときに。濃さで見やすく調整',make:()=>gsi('std','png',{zIndex:3})},
+  mycontour:{name:'自分の等深線（魚探データから作成）',desc:'読み込んだ魚探ログや手で打った測深点から描いた等深線。データのある範囲だけ表示',make:()=>L.layerGroup()},
+  depth:{name:'水深の段彩（GEBCO）',desc:'海底の深さを色分け。約450m格子なので、沖の地形の大まかな把握向け（等深線ではありません）',make:()=>L.tileLayer.wms('https://wms.gebco.net/mapserv?',{layers:'GEBCO_LATEST_2',format:'image/png',transparent:true,version:'1.1.1',zIndex:4,attribution:'<a href="https://www.gebco.net/" target="_blank" rel="noopener">GEBCO Grid</a>'})},
+
+  seamark:{name:'航路標識（OpenSeaMap）',desc:'灯台・灯浮標・港の標識など',make:()=>L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{maxNativeZoom:18,maxZoom:19,zIndex:7,attribution:'© <a href="https://www.openseamap.org/" target="_blank" rel="noopener">OpenSeaMap</a> contributors'})}
+};
+const layerOf=k=>layerCache[k]||(layerCache[k]=(BASES[k]||OVERS[k]).make());
+const setOp=(l,v)=>{if(l.setOpacity)l.setOpacity(v);else if(l.eachLayer)l.eachLayer(x=>{if(x.setStyle)x.setStyle(x.options.stroke===false?{fillOpacity:v*.7}:{opacity:v});else if(x.setOpacity)x.setOpacity(v)})};
+/* 地図画像が1枚も読めないときに理由を表示 */
+let tileOk=0,tileErr=0,tileTimer=null;
+function watchTiles(l){l.on('tileload',()=>{tileOk++;$('#tileWarn')&&($('#tileWarn').hidden=true)});l.on('tileerror',()=>{tileErr++;clearTimeout(tileTimer);tileTimer=setTimeout(checkTiles,2500)})}
+function checkTiles(){if(tileOk||!tileErr)return;let w=$('#tileWarn');if(!w){w=document.createElement('div');w.id='tileWarn';w.className='maperr';w.setAttribute('role','alert');$('#v-map').append(w)}
+  w.hidden=false;w.innerHTML='<b>地図の画像を読み込めません</b><br>Claudeアプリの中のプレビューでは、外部の地図（地理院地図など）が表示されない仕組みになっています。インターネットに公開したURLを、Safariなどのブラウザで開いてください。電波が弱い場所でも同じ表示になります。'}
+function applyLayers(){
+  if(!map)return;
+  if(!BASES[S.base])S.base='std';
+  const b=layerOf(S.base);if(curBase!==b){if(curBase)map.removeLayer(curBase);b.addTo(map);curBase=b;watchTiles(b)}
+  for(const k in OVERS){const l=layerOf(k);if(S.over[k]&&!map.hasLayer(l))l.addTo(map);if(!S.over[k]&&map.hasLayer(l))map.removeLayer(l);setOp(l,S.op[k]??1)}
+  for(const c of S.custom){const key='c_'+c.id;let l=layerCache[key];if(!l)l=layerCache[key]=L.tileLayer(c.url,{maxZoom:19,zIndex:8,attribution:esc(c.name)});if(c.on&&!map.hasLayer(l))l.addTo(map);if(!c.on&&map.hasLayer(l))map.removeLayer(l);l.setOpacity(c.op??.8)}
+  for(const k of Object.keys(layerCache))if(k.startsWith('c_')&&!S.custom.some(c=>'c_'+c.id===k)){map.removeLayer(layerCache[k]);delete layerCache[k]}
+}
+function initMap(){
+  if(!window.L){const p=document.createElement('p');p.className='maperr';p.textContent='地図を読み込めませんでした。電波のある場所で開き直してください。記録の入力・一覧・分析は使えます。';$('#v-map').append(p);return}
+  map=L.map('map',{zoomControl:false,attributionControl:true,worldCopyJump:true,minZoom:7});
+  const fitStart=()=>{if(S.home)map.setView([S.home.lat,S.home.lng],S.home.z);else map.fitBounds(OWASE_BAY)};fitStart();
+  /* 画面の大きさが後から決まる環境でも、触る前なら尾鷲湾を合わせ直す */
+  let touched=false;for(const ev of ['pointerdown','touchstart','wheel','keydown'])$('#map').addEventListener(ev,()=>{touched=true},{passive:true});
+  new ResizeObserver(()=>{map.invalidateSize();if(!touched)fitStart()}).observe($('#map'));
+  map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+  L.control.scale({imperial:false,position:'topleft'}).addTo(map);
+  markerLayer=L.layerGroup().addTo(map);measureLayer=L.layerGroup().addTo(map);gpsLayer=L.layerGroup().addTo(map);
+  applyLayers();
+  map.on('move',updateHud);
+  map.on('moveend',()=>{placeLabelsSoon();togglePts();msRefreshSoon();const c=map.getCenter();S.view={lat:+c.lat.toFixed(5),lng:+c.lng.toFixed(5),z:map.getZoom()};saveSettings();updateHud()});
+  map.on('zoomend',()=>{$('#map').classList.toggle('lowz',map.getZoom()<12);$('#map').classList.toggle('lowz2',map.getZoom()<14)});
+  map.on('contextmenu',e=>{if(measuring||depthMode)return;openForm({lat:e.latlng.lat,lng:e.latlng.lng})});
+  map.on('click',e=>{if(measuring){mPts.push(e.latlng);drawMeasure()}else if(depthMode)addManual(e.latlng.lat,e.latlng.lng)});
+  $('#map').classList.toggle('lowz',map.getZoom()<12);$('#map').classList.toggle('lowz2',map.getZoom()<14);
+  updateHud();
+}
+const center=()=>map?map.getCenter():{lat:S.view.lat,lng:S.view.lng};
+function updateHud(){const c=center();$('#hudPos').innerHTML=`${dmm(c.lat,'N','S')}<br>${dmm(c.lng,'E','W')}`;
+  $('#hudSub').textContent=gpsFix?`現在地 ±${Math.round(gpsFix.acc)}m${gpsFix.spd!=null?`・${(gpsFix.spd*1.94384).toFixed(1)}ノット`:''}`:'十字の位置'}
+
+function filtered(src=recs){return src.filter(r=>{
+  if(F.kind!=='all'&&r.kind!==F.kind)return false;
+  if(r.kind==='point')return true;
+  if(F.sp&&r.species!==F.sp)return false;
+  return periodOk(r,F.per)})}
+function periodOk(r,per){if(per==='all'||!r.t)return true;const d=parseLocal(r.t),now=new Date();
+  if(per==='30')return now-d<=30*864e5;
+  if(per==='year')return d.getFullYear()===now.getFullYear();
+  if(per==='season'){const doy=x=>Math.floor((x-new Date(x.getFullYear(),0,1))/864e5);let df=Math.abs(doy(d)-doy(now));df=Math.min(df,365-df);return df<=30}
+  return true}
+function renderMarkers(){
+  if(!map)return;markerLayer.clearLayers();
+  for(const r of filtered()){
+    if(r.kind==='point'){
+      const m=L.marker([r.lat,r.lng],{icon:L.divIcon({className:'pt',html:`<i style="background:${bcol(r.bottom)}"></i>`,iconSize:[22,22],iconAnchor:[11,11]}),keyboard:true,title:r.name||'ポイント'});
+      const sum=ptSummary(r);if(r.name||sum)m.bindTooltip(`<b>${esc(r.name||'ポイント')}</b>${sum?`<br><span>${esc(sum)}</span>`:''}`,{permanent:true,direction:'right',offset:[10,0],className:'ptlbl'});
+      m.on('click',e=>{if(measuring){mPts.push(e.latlng);drawMeasure();return}if(depthMode){addManual(e.latlng.lat,e.latlng.lng);return}openDetail(r.id)}).addTo(markerLayer);
+    }else{
+      const n=r.skunk?0:(r.n??1);
+      L.circleMarker([r.lat,r.lng],{radius:r.skunk?6:Math.min(14,7+Math.sqrt(n)*1.6),color:'#fff',weight:2,fillColor:r.skunk?'#8a9aa3':spColor(r.species),fillOpacity:.95})
+        .bindTooltip(esc(r.skunk?'釣れず':(r.species||'釣果'))+(r.len?` ${r.len}cm`:''),{direction:'top'})
+        .on('click',()=>{if(!measuring&&!depthMode)openDetail(r.id)}).addTo(markerLayer);
+    }
+  }
+}
+
+/* 計測 */
+let measuring=false,mPts=[];
+function bearing(a,b){const r=Math.PI/180,y=Math.sin((b.lng-a.lng)*r)*Math.cos(b.lat*r),x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lng-a.lng)*r);return (Math.atan2(y,x)/r+360)%360}
+function drawMeasure(){
+  measureLayer.clearLayers();
+  if(mPts.length>1)L.polyline(mPts,{color:'#d6127e',weight:3,dashArray:'8 6'}).addTo(measureLayer);
+  let tot=0;mPts.forEach((p,i)=>{L.circleMarker(p,{radius:5,color:'#fff',weight:2,fillColor:'#d6127e',fillOpacity:1}).addTo(measureLayer);if(i){tot+=map.distance(mPts[i-1],p)}});
+  $('#mDist').textContent=`${fmtDist(tot)}（${(tot/1852).toFixed(2)}海里）`;
+  if(mPts.length>1){const a=mPts[mPts.length-2],b=mPts[mPts.length-1],br=bearing(a,b);$('#mInfo').textContent=`最後の区間：${fmtDist(map.distance(a,b))}・方位 ${br.toFixed(0)}°（${dir16(br)}・真方位）`}
+  else $('#mInfo').textContent=mPts.length?'次の点をタップ':'地図をタップして点を置くと、距離と方位を測れます';
+}
+function setMeasure(on){if(on&&depthMode)setDepthMode(false);measuring=on;$('#bMeasure').classList.toggle('on',on);$('#mbar').classList.toggle('on',on);$('#filters').style.display=on?'none':'';$('#addBtn').hidden=on;if(!on){mPts=[];measureLayer&&measureLayer.clearLayers()}else drawMeasure()}
+
+/* 現在地 */
+let gpsWatch=null,gpsFix=null,gpsFirst=false,gpsCb=null;
+function startGps(cb){
+  if(!('geolocation' in navigator)){toast('この端末では位置情報が使えません');return}
+  if(gpsWatch!=null){if(cb){if(gpsFix)cb(gpsFix);else gpsCb=cb}return}
+  gpsCb=cb||null;
+  gpsFirst=true;$('#bGps').classList.add('on');toast('現在地を探しています…');
+  gpsWatch=navigator.geolocation.watchPosition(p=>{
+    gpsFix={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,spd:p.coords.speed};
+    if(map){gpsLayer.clearLayers();L.circle([gpsFix.lat,gpsFix.lng],{radius:gpsFix.acc,color:'#1f6fb4',weight:1,fillOpacity:.1,interactive:false}).addTo(gpsLayer);L.circleMarker([gpsFix.lat,gpsFix.lng],{radius:8,color:'#fff',weight:3,fillColor:'#1f6fb4',fillOpacity:1,interactive:false}).addTo(gpsLayer);
+      if(gpsFirst){map.setView([gpsFix.lat,gpsFix.lng],Math.max(map.getZoom(),14));gpsFirst=false}}
+    updateHud();if(gpsCb){const f=gpsCb;gpsCb=null;f(gpsFix)}
+  },e=>{toast(e.code===1?'位置情報の利用が許可されていません（ブラウザの設定を確認）':'現在地を取得できませんでした');stopGps()},{enableHighAccuracy:true,maximumAge:5000,timeout:25000});
+}
+function stopGps(){if(gpsWatch!=null)navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null;gpsFix=null;gpsLayer&&gpsLayer.clearLayers();$('#bGps').classList.remove('on');updateHud()}
+
+/* ---------- フィルター ---------- */
+function speciesList(){const s=new Set(recs.filter(r=>r.kind==='catch'&&r.species&&!r.skunk).map(r=>r.species));return [...s].sort((a,b)=>a.localeCompare(b,'ja'))}
+function filterHTML(){const sp=speciesList();return `<select data-f="kind" aria-label="種類"><option value="all">釣果とポイント</option><option value="catch">釣果だけ</option><option value="point">ポイントだけ</option></select>
+<select data-f="sp" aria-label="魚種"><option value="">すべての魚種</option>${sp.map(s=>`<option>${esc(s)}</option>`).join('')}</select>
+<select data-f="per" aria-label="期間"><option value="all">全期間</option><option value="season">この時期（前後30日・全年）</option><option value="30">直近30日</option><option value="year">今年</option></select>`}
+function renderFilters(){for(const id of ['#filters','#filters2']){const el=$(id);el.innerHTML=filterHTML();$$('select',el).forEach(s=>{s.value=F[s.dataset.f];if(s.value!==F[s.dataset.f]){F[s.dataset.f]=s.dataset.f==='kind'?'all':s.dataset.f==='sp'?'':'all';s.value=F[s.dataset.f]}})}}
+document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;F[f]=e.target.value;$$(`select[data-f=${f}]`).forEach(s=>s.value=F[f]);renderMarkers();renderList()});
+
+/* ---------- 一覧 ---------- */
+function recTitle(r){return r.kind==='point'?(r.name||'名前のないポイント'):(r.skunk?'釣れず':(r.species||'魚種未入力'))}
+function recCard(r){
+  const p=r.kind==='point';
+  const sub=p?[r.ptype,r.depth!=null?`水深${r.depth}m`:'',r.bottom?`底質：${r.bottom}`:'',ptSummary(r)].filter(Boolean).join('・'):[fmtDT(r.t),r.skunk?'':((r.n??1)>1?`${r.n}匹`:''),r.len?`${r.len}cm`:'',r.method,r.bottom?`底質：${r.bottom}`:'',r.tide,r.stage].filter(Boolean).join('・');
+  return `<button class="rec" type="button" data-open="${esc(r.id)}"><i class="dot${p?' dia':''}" style="background:${p?bcol(r.bottom):(r.skunk?'#8a9aa3':spColor(r.species))}"></i><span><b>${esc(recTitle(r))}</b><small>${esc(sub)}</small>${r.memo?`<small class="memo">${esc(r.memo)}</small>`:''}</span><span class="tag">${p?'ポイント':''}${r.photos&&r.photos.length?`${p?'<br>':''}写真${r.photos.length}`:''}</span></button>`}
+function renderList(){
+  const q=$('#q').value.trim().toLowerCase();
+  const list=filtered().filter(r=>!q||[r.species,r.name,r.targets,r.method,r.rig,r.memo,r.ptype,r.bottom,r.tide].some(x=>x&&String(x).toLowerCase().includes(q)));
+  $('#listCount').textContent=`${list.length}件`;
+  $('#list').innerHTML=list.length?list.map(recCard).join(''):(recs.length?'<div class="empty"><b>条件に合う記録がありません</b>絞り込みを変えてみてください</div>':'<div class="empty"><b>まだ記録がありません</b>地図を長押しするか「＋ ここを記録」から始めましょう</div>');
+}
+$('#q').addEventListener('input',debounce(renderList,150));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openDetail(b.dataset.open)});
+
+/* ---------- シート ---------- */
+function openSheet(id){$$('.sheet.on').forEach(s=>s.classList.remove('on'));$('#scrim').classList.add('on');$(id).classList.add('on');$(id+' .bd').scrollTop=0}
+function closeSheets(){$$('.sheet.on').forEach(s=>s.classList.remove('on'));$('#scrim').classList.remove('on')}
+$('#scrim').addEventListener('click',closeSheets);
+document.addEventListener('click',e=>{if(e.target.closest('[data-close]'))closeSheets()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#ask').classList.contains('on'))$('#askNo').click();else closeSheets()}});
+function ask(msg,ok='OK',danger=false){return new Promise(res=>{$('#askMsg').textContent=msg;const o=$('#askOk'),n=$('#askNo');o.textContent=ok;o.className='btn '+(danger?'danger':'pri');$('#ask').classList.add('on');$('#askScrim').classList.add('on');o.focus();
+  const done=v=>{$('#ask').classList.remove('on');$('#askScrim').classList.remove('on');o.onclick=n.onclick=null;res(v)};o.onclick=()=>done(true);n.onclick=()=>done(false)})}
+
+/* ---------- 入力フォーム ---------- */
+let editing=null,formLoc=null,formPhotos=[],formKind='catch';
+const opts=(arr,lab)=>arr.map(v=>`<option value="${esc(Array.isArray(v)?v[0]:v)}">${esc(Array.isArray(v)?v[1]:(v||lab||'—'))}</option>`).join('');
+function buildStatic(){
+  $('#f_method').innerHTML=opts(METHODS);$('#f_ptype').innerHTML=opts(PTYPES);$('#f_bottom').innerHTML=opts(BOTTOMS.map(b=>[b[0],b[1]]));
+  $('#f_weather').innerHTML=opts(WEATHERS);$('#f_windDir').innerHTML=opts(['',...DIRS]);
+  $('#st_per').innerHTML='<option value="all">全期間</option><option value="year">今年</option><option value="season">この時期（前後30日・全年）</option><option value="30">直近30日</option>';
+  $('#sea_d').value=ymd(new Date());
+}
+function refreshDatalist(){const s=new Set([...speciesList(),...SPECIES]);$('#dl_species').innerHTML=[...s].map(x=>`<option value="${esc(x)}">`).join('')}
+function setKind(k){formKind=k;$('#form').className='k-'+k;$$('#kindSeg button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));$('#formTitle').textContent=(editing?'編集：':'')+(k==='point'?'ポイント':'釣果')}
+$('#kindSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setKind(b.dataset.k)});
+const FIELDS=['species','name','targets','n','len','wt','method','ptype','depth','bottom','rig','weather','temp','windDir','wind','press','wave','sst','level','stage','memo'];
+const NUMF=new Set(['n','len','wt','depth','temp','wind','press','wave','sst','level']);
+function setLoc(lat,lng){formLoc={lat,lng};$('#f_loc').textContent=`${dmm(lat,'N','S')} ${dmm(lng,'E','W')}`;updateAuto();fillPointSelect()}
+function fillPointSelect(val){const sel=$('#f_point'),cur=val!==undefined?(val||''):sel.value;
+  const pts=recs.filter(x=>x.kind==='point').map(p=>({p,d:formLoc?distM(formLoc,p):0})).sort((a,b)=>a.d-b.d);
+  sel.innerHTML=`<option value="">自動（${S.ptR||300}m以内でいちばん近いポイント）</option>`+pts.map(({p,d})=>`<option value="${esc(p.id)}">${esc(p.name||'名前のないポイント')}（${fmtDist(d)}）</option>`).join('');
+  sel.value=cur;if(sel.value!==cur)sel.value=''}
+function updateAuto(){const t=$('#f_t').value;if(!t||!formLoc){$('#f_auto').textContent='';return}const d=parseLocal(t),td=tideOf(d),li=lightOf(d,formLoc.lat,formLoc.lng);
+  $('#f_auto').innerHTML=`自動：<b>${td.name}</b>・月齢${td.age}${li?`・${li}`:''}`}
+$('#f_t').addEventListener('input',updateAuto);
+async function openForm(o={}){
+  editing=o.id?recs.find(r=>r.id===o.id):null;
+  const r=editing||{kind:o.kind||'catch',t:localISO(),n:1};
+  if(!editing&&o.preset)Object.assign(r,o.preset);
+  if(o.copyFrom){const c=recs.find(x=>x.id===o.copyFrom);if(c){Object.assign(r,{kind:c.kind,lat:c.lat,lng:c.lng,method:c.method,rig:c.rig,bottom:c.bottom,depth:c.depth,ptype:c.ptype})}}
+  for(const f of FIELDS){const el=$('#f_'+f);el.value=r[f]??''}
+  if(!editing&&r.kind==='catch'&&$('#f_n').value==='')$('#f_n').value=1;
+  $('#f_skunk').checked=!!r.skunk;$('#f_t').value=r.t||localISO();
+  const c=center();setLoc(o.lat??r.lat??c.lat,o.lng??r.lng??c.lng);fillPointSelect(editing?editing.pointId:(o.pointId||''));
+  formPhotos=[];if(editing&&editing.photos)for(const id of editing.photos){const p=await Store.get('photos',id);if(p)formPhotos.push({id,data:p.data})}
+  renderThumbs();$('#f_fetchNote').textContent='Open-Meteoから取得します（通信が必要）。手で書き換えもできます。';
+  $('#condBox').open=!!(editing&&(r.weather||r.temp!=null||r.sst!=null));
+  setKind(r.kind);openSheet('#sh-form');
+}
+function renderThumbs(){$('#f_thumbs').innerHTML=formPhotos.map((p,i)=>`<figure><img src="${p.data}" alt="写真${i+1}"><button type="button" data-rmph="${i}" aria-label="写真${i+1}を外す">外す</button></figure>`).join('')}
+$('#f_thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-rmph]');if(b){formPhotos.splice(+b.dataset.rmph,1);renderThumbs()}});
+async function shrink(file){const url=URL.createObjectURL(file);try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});const k=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}finally{URL.revokeObjectURL(url)}}
+$('#f_photo').addEventListener('change',async e=>{for(const f of e.target.files){try{formPhotos.push({id:null,data:await shrink(f)})}catch{toast('この写真は読み込めませんでした')}}e.target.value='';renderThumbs()});
+$('#f_useCenter').addEventListener('click',()=>{const c=center();setLoc(c.lat,c.lng)});
+$('#f_useGps').addEventListener('click',()=>startGps(fx=>setLoc(fx.lat,fx.lng)));
+$('#f_skunk').addEventListener('change',e=>{if(e.target.checked)$('#f_n').value=0;else if($('#f_n').value==='0')$('#f_n').value=1});
+$('#form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const t=$('#f_t').value||localISO();
+  const r=editing?{...editing}:{id:uid(),created:new Date().toISOString()};
+  r.kind=formKind;r.t=t;r.lat=+formLoc.lat.toFixed(6);r.lng=+formLoc.lng.toFixed(6);
+  for(const f of FIELDS){const v=$('#f_'+f).value;r[f]=NUMF.has(f)?num(v):(v.trim()||null)}
+  r.skunk=formKind==='catch'&&$('#f_skunk').checked;
+  const CATCH_ONLY=['species','n','len','wt','method','rig','weather','temp','windDir','wind','press','wave','sst','level','stage'];
+  if(formKind==='point'){for(const f of CATCH_ONLY)r[f]=null;r.skunk=false;r.pointId=null}else{r.name=null;r.ptype=null;r.targets=null;r.pointId=$('#f_point').value||null}
+  if(r.skunk)r.n=0;else if(formKind==='catch'&&r.n==null)r.n=1;
+  if(formKind==='catch'&&!r.species&&!r.skunk){toast('魚種を入れるか「釣れなかった」にチェックしてください');$('#f_species').focus();return}
+  const td=tideOf(parseLocal(t));r.tide=td.name;r.age=td.age;
+  const keep=[];for(const p of formPhotos){if(!p.id){p.id=uid();await Store.put('photos',{id:p.id,data:p.data})}keep.push(p.id)}
+  for(const old of (editing&&editing.photos)||[])if(!keep.includes(old))await Store.del('photos',old).catch(()=>{});
+  r.photos=keep;r.updated=new Date().toISOString();
+  try{await Store.put('recs',r)}catch(err){toast('保存に失敗しました：'+err.message,5000);return}
+  const i=recs.findIndex(x=>x.id===r.id);if(i>=0)recs[i]=r;else recs.push(r);recs.sort(byTime);
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  if(S.hint){S.hint=false;$('#hint').hidden=true;saveSettings()}
+  closeSheets();renderAll();toast(editing?'更新しました':'保存しました');
+});
+
+/* ---------- 海況の取得（Open-Meteo） ---------- */
+const cache=new Map();
+async function fetchJSON(u,ms=15000){if(cache.has(u))return cache.get(u);const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(u,{signal:c.signal});const j=await r.json();if(!r.ok||j.error)throw new Error(j.reason||('HTTP '+r.status));cache.set(u,j);return j}finally{clearTimeout(t)}}
+async function getWeather(lat,lng,day){
+  const q=`latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&hourly=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,pressure_msl&wind_speed_unit=ms&timezone=auto&start_date=${day}&end_date=${day}`;
+  try{return (await fetchJSON('https://api.open-meteo.com/v1/forecast?'+q)).hourly}
+  catch(e){return (await fetchJSON('https://archive-api.open-meteo.com/v1/archive?'+q)).hourly}}
+async function getMarine(lat,lng,day){
+  const d=parseLocal(day+'T12:00');
+  const q=`latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&hourly=wave_height,wave_direction,wave_period,sea_surface_temperature,sea_level_height_msl&timezone=auto&cell_selection=sea&start_date=${ymd(addDays(d,-1))}&end_date=${ymd(addDays(d,1))}`;
+  const j=await fetchJSON('https://marine-api.open-meteo.com/v1/marine?'+q);return Object.assign({},j.hourly,{gridLat:j.latitude,gridLng:j.longitude})}
+function tideInfo(h){
+  const v=h&&h.sea_level_height_msl;if(!v||!v.some(x=>x!=null))return null;
+  const t0=parseLocal(h.time[0]).getTime(),ex=[];
+  for(let i=1;i<v.length-1;i++){const a=v[i-1],b=v[i],c=v[i+1];if(a==null||b==null||c==null)continue;const hi=b>=a&&b>c,lo=b<=a&&b<c;if(!hi&&!lo)continue;const den=a-2*b+c,off=den?(a-c)/(2*den):0;ex.push({type:hi?'満潮':'干潮',ms:t0+(i+off)*36e5,lv:b-(a-c)*off/4})}
+  return {t0,v,ex}}
+function levelAt(ti,ms){const x=(ms-ti.t0)/36e5,i=Math.floor(x);if(i<0||i>=ti.v.length-1)return null;const a=ti.v[i],b=ti.v[i+1];if(a==null||b==null)return null;return a+(b-a)*(x-i)}
+function stageAt(ti,ms){let p=null,n=null;for(const e of ti.ex){if(e.ms<=ms)p=e;else{n=e;break}}if(!p||!n)return null;const k=Math.round((ms-p.ms)/(n.ms-p.ms)*10);if(k<=0)return p.type;if(k>=10)return n.type;return (p.type==='干潮'?'上げ':'下げ')+k+'分'}
+const hourIdx=(times,iso)=>times?times.findIndex(x=>x.slice(0,13)===iso.slice(0,13)):-1;
+$('#f_fetch').addEventListener('click',async()=>{
+  const t=$('#f_t').value;if(!t||!formLoc)return;const b=$('#f_fetch'),note=$('#f_fetchNote');b.disabled=true;note.textContent='取得中…';
+  const day=t.slice(0,10),ms=parseLocal(t).getTime(),got=[],miss=[];
+  const set=(id,v)=>{if(v!=null&&v!==''){$('#f_'+id).value=v;return true}};
+  const [w,m]=await Promise.allSettled([getWeather(formLoc.lat,formLoc.lng,day),getMarine(formLoc.lat,formLoc.lng,day)]);
+  if(w.status==='fulfilled'){const h=w.value,i=hourIdx(h.time,t);if(i>=0){set('temp',h.temperature_2m[i]);set('weather',wmo(h.weather_code[i]));set('wind',h.wind_speed_10m[i]);set('windDir',dir16(h.wind_direction_10m[i]));set('press',h.pressure_msl[i]!=null?Math.round(h.pressure_msl[i]):null);got.push('天気・気温・風・気圧')}else miss.push('天気')}else miss.push('天気');
+  if(m.status==='fulfilled'){const h=m.value,i=hourIdx(h.time,t);if(i>=0){set('wave',h.wave_height[i]);set('sst',h.sea_surface_temperature[i])}const ti=tideInfo(h);if(ti){const l=levelAt(ti,ms);set('level',l!=null?Math.round(l*100):null);set('stage',stageAt(ti,ms))}got.push('波・水温・潮位')}else miss.push('波・水温・潮位');
+  note.textContent=(got.length?`入れました：${got.join('、')}。`:'')+(miss.length?`取得できなかった項目：${miss.join('、')}（日付が古すぎる・通信なし等）`:'');
+  b.disabled=false;
+});
+
+/* ---------- 詳細 ---------- */
+async function openDetail(id){
+  const r=recs.find(x=>x.id===id);if(!r)return;const p=r.kind==='point';
+  $('#dTitle').textContent=recTitle(r);
+  const row=(k,v)=>v==null||v===''?'':`<dt>${k}</dt><dd>${esc(v)}</dd>`;
+  const li=r.t?lightOf(parseLocal(r.t),r.lat,r.lng):null;
+  $('#dBody').innerHTML=`<div class="photos" id="dPh"></div><dl class="kv">
+    ${row(p?'登録日':'日時',p?fmtDT(r.t).replace(/ \d+:\d+$/,''):fmtDT(r.t))}${row('位置',`${dmm(r.lat,'N','S')} ${dmm(r.lng,'E','W')}`)}
+    ${p?row('種別',r.ptype):row('魚種',r.skunk?'釣れず':r.species)}${p?'':row('匹数',r.skunk?0:r.n)}
+    ${row('全長',r.len!=null?r.len+' cm':null)}${row('重さ',r.wt!=null?r.wt+' g':null)}${row('釣法',r.method)}${row('仕掛け等',r.rig)}
+    ${row('水深・タナ',r.depth!=null?r.depth+' m':null)}${row('底質',r.bottom)}
+    ${p?'':row('潮',[r.tide,r.age!=null?'月齢'+r.age:null,r.stage].filter(Boolean).join('・'))+row('時間帯',li)}
+    ${row('天気',[r.weather,r.temp!=null?r.temp+'℃':null].filter(Boolean).join('・'))}${row('風',r.wind!=null||r.windDir?`${r.windDir||''} ${r.wind??''}${r.wind!=null?'m/s':''}`.trim():null)}
+    ${row('気圧',r.press!=null?r.press+' hPa':null)}${row('波高',r.wave!=null?r.wave+' m':null)}${row('水温',r.sst!=null?r.sst+' ℃':null)}${row('潮位',r.level!=null?r.level+' cm（目安）':null)}
+    ${p?row('釣れる魚（入力）',r.targets):''}${!p?row('ポイント',(pointOf(r)||{}).name||null):''}${row('メモ',r.memo)}</dl>
+    ${p?pointSummaryHTML(r):''}
+    <div class="row">${p?'<button class="btn ink" type="button" id="dHere">ここで釣果を記録</button>':''}<button class="btn pri" type="button" id="dEdit">編集</button><button class="btn" type="button" id="dMap">地図で見る</button><button class="btn" type="button" id="dCopy">同じ場所で新しく記録</button><button class="btn danger" type="button" id="dDel" style="margin-left:auto">削除</button></div>`;
+  openSheet('#sh-detail');
+  if(r.photos&&r.photos.length){const ph=[];for(const pid of r.photos){const x=await Store.get('photos',pid);if(x)ph.push(`<img src="${x.data}" alt="${esc(recTitle(r))}の写真">`)}$('#dPh').innerHTML=ph.join('')}
+  $('#dEdit').onclick=()=>openForm({id:r.id});
+  if(p)$('#dHere').onclick=()=>openForm({kind:'catch',lat:r.lat,lng:r.lng,pointId:r.id});
+  $('#dCopy').onclick=()=>openForm({copyFrom:r.id,kind:r.kind,lat:r.lat,lng:r.lng});
+  $('#dMap').onclick=()=>{closeSheets();show('map');if(map)map.setView([r.lat,r.lng],Math.max(map.getZoom(),15))};
+  $('#dDel').onclick=async()=>{if(!await ask(`「${recTitle(r)}」（${fmtDT(r.t)}）を削除します。元に戻せません。`,'削除する',true))return;
+    for(const pid of r.photos||[])await Store.del('photos',pid).catch(()=>{});await Store.del('recs',r.id);recs=recs.filter(x=>x.id!==r.id);closeSheets();renderAll();toast('削除しました')};
+}
+
+/* ---------- レイヤーシート ---------- */
+function renderLayerSheet(){
+  const k=!!S.msil.key;$('#msList').innerHTML=MSL.map(l=>`<div class="opt"><label><input type="checkbox" data-ms="${l.k}" ${S.msil.on[l.k]?'checked':''} ${k?'':'disabled'}><span><b>${l.name}</b><small>${l.desc}</small></span></label></div>`).join('')+(k?'':'<p class="note">「設定」で海しるAPIのキーを入れると使えるようになります。</p>');
+  $('#msStat').textContent=k?MS.stat||'':'';
+  $('#baseList').innerHTML=Object.entries(BASES).map(([k,b])=>`<div class="opt"><label><input type="radio" name="base" value="${k}" ${S.base===k?'checked':''}><span><b>${b.name}</b><small>${b.desc}</small></span></label></div>`).join('');
+  $('#overList').innerHTML=Object.entries(OVERS).map(([k,o])=>`<div class="opt"><label><input type="checkbox" data-over="${k}" ${S.over[k]?'checked':''}><span><b>${o.name}</b><small>${o.desc}</small></span></label><input type="range" min="0.2" max="1" step="0.05" value="${S.op[k]??1}" data-op="${k}" aria-label="${o.name}の濃さ"></div>`).join('');
+  $('#customList').innerHTML=S.custom.length?S.custom.map(c=>`<div class="opt"><label><input type="checkbox" data-cust="${esc(c.id)}" ${c.on?'checked':''}><span><b>${esc(c.name)}</b><small>${esc(c.url)}</small></span></label><div class="row"><input type="range" min="0.2" max="1" step="0.05" value="${c.op??.8}" data-cop="${esc(c.id)}" aria-label="${esc(c.name)}の濃さ" style="flex:1;margin-left:32px"><button class="btn sm" type="button" data-cdel="${esc(c.id)}">削除</button></div></div>`).join(''):'<p class="note" style="margin:0">まだありません</p>';
+}
+$('#sh-layers').addEventListener('input',e=>{const t=e.target;
+  if(t.name==='base'){S.base=t.value}
+  else if(t.dataset.over){S.over[t.dataset.over]=t.checked;if(t.dataset.over==='ccm'&&t.checked&&map&&map.getZoom()<13)toast('底質・等深線はズーム13以上で表示されます')}
+  else if(t.dataset.op){S.op[t.dataset.op]=+t.value}
+  else if(t.dataset.cust){const c=S.custom.find(x=>x.id===t.dataset.cust);if(c)c.on=t.checked}
+  else if(t.dataset.cop){const c=S.custom.find(x=>x.id===t.dataset.cop);if(c)c.op=+t.value}
+  else if(t.dataset.ms){S.msil.on[t.dataset.ms]=t.checked;saveSettings();msApply();msRefresh(true);return}
+  else return;applyLayers();saveSettings()});
+$('#sh-layers').addEventListener('click',async e=>{const b=e.target.closest('[data-cdel]');if(!b)return;const c=S.custom.find(x=>x.id===b.dataset.cdel);if(!c||!await ask(`レイヤー「${c.name}」を削除します。`,'削除する',true))return;S.custom=S.custom.filter(x=>x!==c);applyLayers();saveSettings();renderLayerSheet()});
+$('#cAdd').addEventListener('click',()=>{const name=$('#cName').value.trim()||'追加レイヤー',url=$('#cUrl').value.trim();
+  if(!/^https:\/\/\S+$/.test(url)||!/\{z\}/.test(url)||!/\{x\}/.test(url)||!/\{y\}/.test(url)){toast('https:// で始まり {z} {x} {y} を含むURLを入れてください',4000);return}
+  S.custom.push({id:uid(),name,url,on:true,op:.8});$('#cName').value=$('#cUrl').value='';applyLayers();saveSettings();renderLayerSheet();toast('追加しました')});
+
+/* ---------- 分析 ---------- */
+const fishN=r=>r.skunk?0:(r.n??1);
+function group(list,keyFn,order){const m=new Map();for(const r of list){const k=keyFn(r);if(k==null||k==='')continue;const g=m.get(k)||{n:0,c:0};g.n+=fishN(r);g.c++;m.set(k,g)}
+  let e=[...m.entries()];if(order)e.sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0]));else e.sort((a,b)=>b[1].n-a[1].n||b[1].c-a[1].c);return e}
+function bars(title,entries,note){if(!entries.length)return '';const mx=Math.max(1,...entries.map(e=>e[1].n));const best=Math.max(...entries.map(e=>e[1].n));
+  return `<div class="card"><h3>${title}</h3><div class="bars">${entries.map(([k,g])=>`<div class="bar${g.n===best&&best>0?' top':''}"><span>${esc(k)}</span><span class="tr"><i style="width:${(g.n/mx*100).toFixed(1)}%"></i></span><em><b>${g.n}</b>匹・${g.c}件</em></div>`).join('')}</div>${note?`<p class="note">${note}</p>`:''}</div>`}
+const STAGES=['干潮前後','上げ1〜3分','上げ4〜6分','上げ7〜9分','満潮前後','下げ1〜3分','下げ4〜6分','下げ7〜9分'];
+const stageBin=s=>{if(!s)return null;if(s==='満潮')return '満潮前後';if(s==='干潮')return '干潮前後';const m=String(s).match(/^(上げ|下げ)(\d+)分$/);if(!m)return null;const k=+m[2];return m[1]+(k<=3?'1〜3分':k<=6?'4〜6分':'7〜9分')};
+function renderStats(){
+  const spSel=$('#st_sp'),cur=spSel.value;spSel.innerHTML='<option value="">すべての魚種</option>'+speciesList().map(s=>`<option>${esc(s)}</option>`).join('');spSel.value=speciesList().includes(cur)?cur:'';
+  const sp=spSel.value,per=$('#st_per').value;
+  const cs=recs.filter(r=>r.kind==='catch'&&periodOk(r,per)&&(!sp||r.species===sp||(r.skunk&&!r.species)));
+  if(!cs.length){$('#statsBody').innerHTML='<div class="empty"><b>分析できる釣果がまだありません</b>釣れなかった日も「釣れなかった」で記録すると、潮や時間帯ごとの比較ができるようになります</div>';return}
+  const fish=cs.reduce((a,r)=>a+fishN(r),0),trips=new Set(cs.map(r=>r.t.slice(0,10))).size;
+  const big=cs.filter(r=>!r.skunk&&r.len!=null).sort((a,b)=>b.len-a.len)[0];
+  const k=`<div class="kpis"><div class="kpi"><small>釣果</small><b class="acc">${fish}匹</b><span>${cs.length}件の記録</span></div><div class="kpi"><small>釣行日数</small><b>${trips}日</b><span>1日あたり${(fish/trips).toFixed(1)}匹</span></div><div class="kpi"><small>最大</small><b>${big?big.len+'cm':'—'}</b><span>${big?esc(big.species):''}</span></div><div class="kpi"><small>釣れなかった記録</small><b>${cs.filter(r=>r.skunk).length}件</b><span>比較の母数になります</span></div></div>`;
+  const hour=r=>{const h=parseLocal(r.t).getHours();const b=Math.floor(h/2)*2;return `${pad(b)}〜${pad(b+2)}時`};
+  const HOURS=[...Array(12)].map((_,i)=>`${pad(i*2)}〜${pad(i*2+2)}時`);
+  const sst=r=>r.sst==null?null:`${Math.floor(r.sst)}℃台`;const sstOrder=[...Array(40)].map((_,i)=>`${i}℃台`);
+  $('#statsBody').innerHTML=k+'<div class="cards">'+[
+    sp?'':bars('魚種別',group(cs.filter(r=>!r.skunk),r=>r.species)),
+    bars('潮名別',group(cs,r=>r.tide,['大潮','中潮','小潮','長潮','若潮']),'件数（釣りに行った回数）も見て比べてください。件数が少ない潮は偶然の影響が大きくなります。'),
+    bars('潮の動き',group(cs,r=>stageBin(r.stage),STAGES),'「海況を自動で入れる」を使った記録だけが対象です。'),
+    bars('光の条件',group(cs,r=>r.t?lightOf(parseLocal(r.t),r.lat,r.lng):null,['朝マヅメ','日中','夕マヅメ','夜']),'朝マヅメ＝夜明け〜日の出1時間後、夕マヅメ＝日の入1時間前〜薄暮の終わり。'),
+    bars('時間帯',group(cs,hour,HOURS)),
+    bars('月別',group(cs,r=>`${parseLocal(r.t).getMonth()+1}月`,[...Array(12)].map((_,i)=>`${i+1}月`))),
+    bars('水温',group(cs,sst,sstOrder)),
+    bars('底質',group(cs,r=>r.bottom,BOTTOMS.map(b=>b[0]))),
+    bars('釣法',group(cs,r=>r.method))
+  ].join('')+'</div>';
+}
+$('#st_sp').addEventListener('change',renderStats);$('#st_per').addEventListener('change',renderStats);
+
+/* ---------- 海況・潮 ---------- */
+const sea={lat:34.068,lng:136.245,label:'尾鷲湾',day:'',ti:null,w:null,m:null,msg:'',key:''};
+function renderSeaStatic(){
+  const d=parseLocal(sea.day+'T12:00'),td=tideOf(d),s=sunOf(d,sea.lat,sea.lng);
+  const mt=window.SunCalc?SunCalc.getMoonTimes(parseLocal(sea.day+'T00:00'),sea.lat,sea.lng):null;
+  $('#sea_loc').textContent=`${sea.label}：${dmm(sea.lat,'N','S')} ${dmm(sea.lng,'E','W')}`+(sea.m&&sea.m.gridLat!=null?`（海洋データの格子点 ${sea.m.gridLat.toFixed(2)}, ${sea.m.gridLng.toFixed(2)}）`:'');
+  $('#sea_k').innerHTML=`<div class="kpi"><small>潮名（目安）</small><b class="acc">${td.name}</b><span>月齢 ${td.age}</span></div>
+   <div class="kpi"><small>日の出／日の入</small><b>${s?hm(s.sunrise)+'／'+hm(s.sunset):'—'}</b><span>${mt?`月の出 ${hm(mt.rise)}・月の入 ${hm(mt.set)}`:''}</span></div>
+   <div class="kpi"><small>朝マヅメ</small><b>${s?hm(s.dawn)+'〜':'—'}</b><span>${s?`${hm(new Date(s.sunrise.getTime()+36e5))}ごろまで`:''}</span></div>
+   <div class="kpi"><small>夕マヅメ</small><b>${s?hm(new Date(s.sunset.getTime()-36e5))+'〜':'—'}</b><span>${s?`${hm(s.dusk)}ごろまで`:''}</span></div>`;
+  const z=map?Math.max(map.getZoom(),13):14;
+  $('#seaLinks').innerHTML=`<a href="https://www.data.jma.go.jp/kaiyou/db/tide/suisan/suisan.php?stn=OW" target="_blank" rel="noopener">気象庁 潮位表（尾鷲）</a><a href="https://www.msil.go.jp/" target="_blank" rel="noopener">海しる（海上保安庁）</a><a href="https://maps.gsi.go.jp/#${z}/${sea.lat.toFixed(6)}/${sea.lng.toFixed(6)}/" target="_blank" rel="noopener">地理院地図でこの場所</a>`;
+}
+function drawTide(){
+  const svg=$('#tideSvg'),W=Math.max(280,svg.clientWidth||320),H=180,P={l:38,r:10,t:16,b:22};svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const ti=sea.ti;if(!ti){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">${esc(sea.msg||'取得中…')}</text>`;$('#tideEx').innerHTML='';return}
+  const d0=parseLocal(sea.day+'T00:00').getTime(),pts=[];for(let h=0;h<=24.001;h+=.25){const l=levelAt(ti,d0+h*36e5);if(l!=null)pts.push([h,l])}
+  if(pts.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">この地点の潮位データがありません</text>`;return}
+  let mn=Math.min(...pts.map(p=>p[1])),mx=Math.max(...pts.map(p=>p[1]));const g=(mx-mn)*.18||.1;mn-=g;mx+=g;
+  const X=h=>P.l+(W-P.l-P.r)*h/24,Y=v=>P.t+(H-P.t-P.b)*(1-(v-mn)/(mx-mn));
+  const s=sunOf(parseLocal(sea.day+'T12:00'),sea.lat,sea.lng);let o='';
+  if(s){const sr=(s.sunrise-d0)/36e5,ss=(s.sunset-d0)/36e5;o+=`<rect x="${X(0)}" y="${P.t}" width="${X(sr)-X(0)}" height="${H-P.t-P.b}" style="fill:var(--soft)"/><rect x="${X(ss)}" y="${P.t}" width="${X(24)-X(ss)}" height="${H-P.t-P.b}" style="fill:var(--soft)"/>`}
+  for(let i=0;i<=24;i+=3)o+=`<line x1="${X(i)}" x2="${X(i)}" y1="${P.t}" y2="${H-P.b}" style="stroke:var(--line)"/><text x="${X(i)}" y="${H-6}" text-anchor="middle">${i}</text>`;
+  const step=(mx-mn)>1.2?.5:.25;for(let v=Math.ceil(mn/step)*step;v<=mx;v+=step)o+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)" stroke-dasharray="2 3"/><text x="${P.l-4}" y="${Y(v)+4}" text-anchor="end">${Math.round(v*100)}</text>`;
+  const line=pts.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+  o+=`<path d="${line}L${X(pts[pts.length-1][0])},${H-P.b}L${X(pts[0][0])},${H-P.b}Z" fill="#bfe3ee" opacity=".55"/><path d="${line}" fill="none" stroke="#1f6fb4" stroke-width="2.5"/>`;
+  const exs=ti.ex.filter(e=>e.ms>=d0&&e.ms<=d0+864e5);
+  for(const e of exs){const h=(e.ms-d0)/36e5,y=Y(e.lv);o+=`<circle cx="${X(h)}" cy="${y}" r="4" fill="${e.type==='満潮'?'#d6127e':'#a8551b'}"/><text class="lab" x="${X(h)}" y="${e.type==='満潮'?y-8:y+16}" text-anchor="middle">${hm(new Date(e.ms))}</text>`}
+  if(sea.day===ymd(new Date())){const h=(Date.now()-d0)/36e5;o+=`<line x1="${X(h)}" x2="${X(h)}" y1="${P.t}" y2="${H-P.b}" stroke="#d6127e" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${X(h)+4}" y="${P.t+10}" fill="#d6127e">いま</text>`}
+  o+=`<text x="4" y="${P.t-4}">cm</text>`;svg.innerHTML=o;
+  $('#tideEx').innerHTML=exs.length?exs.map(e=>`<span>${e.type} <b>${hm(new Date(e.ms))}</b>（${Math.round(e.lv*100)}cm）</span>`).join(''):'<span class="mute">この日の満干を判定できませんでした</span>';
+}
+new ResizeObserver(()=>{if($('#v-sea').classList.contains('on'))drawTide()}).observe($('#tideSvg'));
+function renderSeaTable(){
+  const tb=$('#seaTbl'),w=sea.w,m=sea.m;if(!w&&!m){tb.innerHTML=`<tbody><tr><td>${esc(sea.msg||'取得中…')}</td></tr></tbody>`;return}
+  const rows=[];for(let h=0;h<24;h+=2){const iso=`${sea.day}T${pad(h)}`;const wi=w?hourIdx(w.time,iso):-1,mi=m?hourIdx(m.time,iso):-1;
+    const v=(a,i,f)=>a&&i>=0&&a[i]!=null?f(a[i]):'—';
+    rows.push(`<tr><td>${h}時</td><td>${w?v(w.weather_code,wi,wmo):'—'}</td><td>${w?v(w.temperature_2m,wi,x=>x.toFixed(1)):'—'}</td><td>${w&&wi>=0?`${dir16(w.wind_direction_10m[wi])} ${w.wind_speed_10m[wi]!=null?w.wind_speed_10m[wi].toFixed(1):'—'}`:'—'}</td><td>${w?v(w.pressure_msl,wi,x=>Math.round(x)):'—'}</td><td>${m?v(m.wave_height,mi,x=>x.toFixed(1)):'—'}</td><td>${m?v(m.sea_surface_temperature,mi,x=>x.toFixed(1)):'—'}</td></tr>`)}
+  tb.innerHTML=`<thead><tr><th>時刻</th><th>天気</th><th>気温℃</th><th>風 m/s</th><th>気圧hPa</th><th>波高m</th><th>水温℃</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+  $('#seaSrc').textContent=[!w?'天気は取得できませんでした。':'',!m?'波・水温・潮位は取得できませんでした。':''].join('')||'天気・波・水温は Open-Meteo の予報・解析値です。';
+}
+async function loadSea(force){
+  sea.day=$('#sea_d').value||ymd(new Date());
+  const key=`${sea.lat.toFixed(3)},${sea.lng.toFixed(3)},${sea.day}`;
+  renderSeaStatic();if(!force&&key===sea.key){drawTide();renderSeaTable();return}
+  sea.key=key;sea.ti=sea.w=sea.m=null;sea.msg='取得中…';drawTide();renderSeaTable();
+  const [w,m]=await Promise.allSettled([getWeather(sea.lat,sea.lng,sea.day),getMarine(sea.lat,sea.lng,sea.day)]);
+  if(key!==sea.key)return;
+  sea.w=w.status==='fulfilled'?w.value:null;sea.m=m.status==='fulfilled'?m.value:null;sea.ti=sea.m?tideInfo(sea.m):null;
+  sea.msg=navigator.onLine===false?'通信できません':'この日付・場所のデータを取得できませんでした';
+  renderSeaStatic();drawTide();renderSeaTable();
+}
+$('#sea_d').addEventListener('change',()=>loadSea());
+$('#sea_bay').addEventListener('click',()=>{Object.assign(sea,{lat:34.068,lng:136.245,label:'尾鷲湾'});loadSea()});
+$('#sea_here').addEventListener('click',()=>{const c=center();Object.assign(sea,{lat:c.lat,lng:c.lng,label:'地図の中心'});loadSea()});
+$('#sea_gps').addEventListener('click',()=>startGps(fx=>{Object.assign(sea,{lat:fx.lat,lng:fx.lng,label:'現在地'});loadSea()}));
+function updateTideChip(){const t=tideOf(new Date());$('#tideChip').innerHTML=`今日 <b>${t.name}</b> 月齢${t.age}`}
+$('#tideChip').addEventListener('click',()=>show('sea'));
+
+/* ---------- 設定・データ ---------- */
+function download(name,text,type){const b=new Blob([text],{type}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+async function exportJSON(withPhotos){const data={app:'tsuri-kaizu-note',version:1,exported:new Date().toISOString(),records:recs,custom:S.custom,soundings:await Store.all('sound')};if(withPhotos)data.photos=await Store.all('photos');
+  download(`釣り海図ノート_${ymd(new Date())}${withPhotos?'':'_写真なし'}.json`,JSON.stringify(data),'application/json');toast(`${recs.length}件を書き出しました`)}
+$('#exJson').addEventListener('click',()=>exportJSON(true));$('#exJsonLite').addEventListener('click',()=>exportJSON(false));
+$('#exCsv').addEventListener('click',()=>{
+  const cols=[['kind','種類',r=>r.kind==='point'?'ポイント':'釣果'],['t','日時',r=>(r.t||'').replace('T',' ')],['lat','緯度'],['lng','経度'],['species','魚種・名称',r=>r.kind==='point'?r.name:(r.skunk?'釣れず':r.species)],['n','匹数'],['len','全長cm'],['wt','重さg'],['method','釣法'],['ptype','ポイント種別'],['rig','仕掛け・エサ'],['depth','水深m'],['bottom','底質'],['tide','潮名'],['age','月齢'],['stage','潮の動き'],['level','潮位cm'],['weather','天気'],['temp','気温'],['windDir','風向'],['wind','風速'],['press','気圧'],['wave','波高'],['sst','水温'],['memo','メモ']];
+  const q=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};
+  const lines=[cols.map(c=>c[1]).join(','),...[...recs].reverse().map(r=>cols.map(c=>q(c[2]?c[2](r):r[c[0]])).join(','))];
+  download(`釣り海図ノート_${ymd(new Date())}.csv`,'\ufeff'+lines.join('\r\n'),'text/csv');toast('CSVを書き出しました')});
+$('#imJson').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  let d;try{d=JSON.parse(await f.text())}catch{toast('読み込めないファイルです');return}
+  if(!d||!Array.isArray(d.records)){toast('このアプリのバックアップではないようです');return}
+  const ok=d.records.filter(r=>r&&r.id&&isFinite(r.lat)&&isFinite(r.lng)&&(r.kind==='catch'||r.kind==='point'));
+  if(!await ask(`${ok.length}件の記録${d.photos?`と写真${d.photos.length}枚`:''}を読み込みます。同じ記録は上書きされ、それ以外の記録は残ります。`,'読み込む'))return;
+  for(const r of ok)await Store.put('recs',r);for(const p of d.photos||[])if(p&&p.id&&typeof p.data==='string'&&p.data.startsWith('data:image/'))await Store.put('photos',{id:p.id,data:p.data});
+  for(const z of Array.isArray(d.soundings)?d.soundings:[])if(z&&z.id&&Array.isArray(z.lat)&&Array.isArray(z.d)&&z.lat.length===z.d.length)await Store.put('sound',z);
+  if(Array.isArray(d.custom))for(const c of d.custom)if(c&&c.id&&!S.custom.some(x=>x.id===c.id)&&/^https:\/\//.test(c.url))S.custom.push(c);
+  saveSettings();applyLayers();recs=(await Store.all('recs')).sort(byTime);soundSets=await Store.all('sound');renderAll();rebuildContours();toast(`${ok.length}件を読み込みました`)});
+$('#persistBtn').addEventListener('click',async()=>{if(!navigator.storage||!navigator.storage.persist){toast('このブラウザは対応していません');return}const ok=await navigator.storage.persist();toast(ok?'消えにくい保存になりました':'ブラウザに断られました。ホーム画面に追加すると通りやすくなります',4500);renderStoreInfo()});
+async function renderStoreInfo(){let t=`記録 ${recs.filter(r=>r.kind==='catch').length}件・ポイント ${recs.filter(r=>r.kind==='point').length}件・測深点 ${soundSets.reduce((a,z)=>a+(z.n||0),0).toLocaleString()}点`;
+  try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();t+=`・使用量 約${(e.usage/1048576).toFixed(1)}MB`}if(navigator.storage&&navigator.storage.persisted)t+=(await navigator.storage.persisted())?'・消えにくい保存：有効':'・消えにくい保存：未設定'}catch{}
+  if(!Store.db)t+='・この環境では保存できません（閉じると消えます）';$('#storeInfo').textContent=t}
+$('#themeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.theme=b.dataset.v;applyTheme();saveSettings()});
+function applyTheme(){const r=document.documentElement;if(S.theme==='auto')delete r.dataset.theme;else r.dataset.theme=S.theme;
+  const dark=S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);document.body.classList.toggle('dim',dark);
+  $$('#themeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.theme));if(map&&ctRes)drawContours(ctRes)}
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);
+$('#setHome').addEventListener('click',()=>{const c=center();S.home={lat:c.lat,lng:c.lng,z:map?map.getZoom():12};saveNow();homeInfo();toast('起動時の位置にしました')});
+$('#resetHome').addEventListener('click',()=>{S.home=null;saveNow();homeInfo();toast('起動時は尾鷲湾を表示します')});
+function homeInfo(){$('#homeInfo').textContent=S.home?`起動時の位置：自分で決めた場所（${dmm(S.home.lat,'N','S')} ${dmm(S.home.lng,'E','W')}）`:'起動時の位置：尾鷲湾'}
+/* 海域へ移動（尾鷲市・紀北町の海） */
+function goArea(a){closeSheets();show('map');if(!map)return;const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;setTimeout(()=>{map.invalidateSize();rm?map.fitBounds(a.b,{padding:[16,16]}):map.flyToBounds(a.b,{padding:[16,16],duration:.8})},30)}
+$('#areaList').innerHTML=AREAS.map((a,i)=>`<button type="button" data-area="${i}" class="${i?'':'main'}">${a.n}<small>${a.d}</small></button>`).join('');
+$('#areaList').addEventListener('click',e=>{const b=e.target.closest('[data-area]');if(b)goArea(AREAS[+b.dataset.area])});
+$('#bArea').addEventListener('click',()=>openSheet('#sh-area'));
+$('#wipe').addEventListener('click',async()=>{if(!await ask(`記録${recs.length}件・写真・測深データをすべて削除します。元に戻せません。`,'すべて削除',true))return;await Store.clear('recs');await Store.clear('photos');await Store.clear('sound');recs=[];soundSets=[];renderAll();rebuildContours();toast('削除しました')});
+
+/* ---------- 等深線（自分の測深データから作成） ---------- */
+let soundSets=[],depthMode=false,ctRes=null,ctRenderer=null,manualLayer=null,ctLabelLayer=null,ctPtsLayer=null;
+const MANUAL='manual';
+const fmtDepth=v=>String(Math.round(v*10)/10);
+const prj=(lat0,lng0)=>{const kx=111320*Math.cos(lat0*Math.PI/180),ky=110574;return {f:(la,ln)=>[(ln-lng0)*kx,(la-lat0)*ky],b:(x,y)=>[lat0+y/ky,lng0+x/kx]}};
+function decimate(P,cell=2){
+  const n=P.d.length;if(!n)return {lat:[],lng:[],d:[],t:[]};const pr=prj(P.lat[0],P.lng[0]),m=new Map();
+  for(let i=0;i<n;i++){const q=pr.f(P.lat[i],P.lng[i]),k=Math.round(q[0]/cell)+','+Math.round(q[1]/cell);let g=m.get(k);if(!g)m.set(k,g={la:0,ln:0,d:0,t:0,tn:0,c:0});g.la+=P.lat[i];g.ln+=P.lng[i];g.d+=P.d[i];if(P.t[i]!=null){g.t+=P.t[i];g.tn++}g.c++}
+  const o={lat:[],lng:[],d:[],t:[]};for(const g of m.values()){o.lat.push(+(g.la/g.c).toFixed(7));o.lng.push(+(g.ln/g.c).toFixed(7));o.d.push(+(g.d/g.c).toFixed(2));o.t.push(g.tn?Math.round(g.t/g.tn):null)}return o}
+function parseTime(s){
+  if(s==null)return null;s=String(s).trim();if(!s)return null;
+  if(/^\d{9,13}(\.\d+)?$/.test(s)){const v=+s;return v>1e12?v:v*1000}
+  const m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?$/i);
+  if(m){if(m[7]){const z=m[7].toUpperCase()==='Z'?'Z':(m[7].includes(':')?m[7]:m[7].slice(0,3)+':'+m[7].slice(3));const v=Date.parse(`${m[1]}-${pad(m[2])}-${pad(m[3])}T${pad(m[4])}:${m[5]}:${m[6]||'00'}${z}`);return isNaN(v)?null:v}
+    return new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)).getTime()}
+  const v=Date.parse(s);return isNaN(v)?null:v}
+function parseGPX(text){
+  const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.getElementsByTagName('parsererror').length)throw new Error('GPXとして読めません');
+  const P={lat:[],lng:[],d:[],t:[]};let skip=0;
+  for(const tag of ['trkpt','rtept','wpt'])for(const el of doc.getElementsByTagName(tag)){
+    const la=parseFloat(el.getAttribute('lat')),ln=parseFloat(el.getAttribute('lon'));if(!isFinite(la)||!isFinite(ln))continue;let d=null,tm=null;
+    for(const c of el.getElementsByTagName('*')){const nm=(c.localName||c.nodeName).toLowerCase();if(d==null&&(nm==='depth'||nm==='waterdepth'))d=parseFloat(c.textContent);else if(nm==='time'&&tm==null)tm=parseTime(c.textContent)}
+    if(d==null){const e=el.getElementsByTagName('ele')[0],v=e?parseFloat(e.textContent):NaN;if(v<0)d=-v}
+    if(d==null||!isFinite(d)){skip++;continue}P.lat.push(la);P.lng.push(ln);P.d.push(Math.abs(d));P.t.push(tm)}
+  return {P,skip}}
+function parseCSV(text){
+  const lines=text.replace(/^\ufeff/,'').split(/\r?\n/).filter(l=>l.trim());if(!lines.length)throw new Error('空のファイルです');
+  const del=['\t',',',';'].map(c=>[c,lines[0].split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const split=l=>l.split(del).map(x=>x.trim().replace(/^"|"$/g,''));
+  const head=split(lines[0]),isHead=head.some(h=>h!==''&&isNaN(+h));let ci={lat:0,lng:1,d:2,t:3},ft=false;
+  if(isHead){const f=re=>head.findIndex(h=>re.test(h));ci={lat:f(/^lat|緯度|^y$/i),lng:f(/^(lon|lng)|経度|^x$/i),d:f(/depth|水深|深さ|^z$/i),t:f(/time|date|日時|時刻|日付/i)};
+    if(ci.lat<0||ci.lng<0||ci.d<0)throw new Error('緯度・経度・水深の列が見つかりません（見出しの例：lat,lon,depth）');ft=/ft|feet|フィート/i.test(head[ci.d])}
+  const P={lat:[],lng:[],d:[],t:[]};let skip=0;
+  for(const l of lines.slice(isHead?1:0)){const c=split(l),la=parseFloat(c[ci.lat]),ln=parseFloat(c[ci.lng]);let d=parseFloat(c[ci.d]);
+    if(!isFinite(la)||!isFinite(ln)||!isFinite(d)||Math.abs(la)>90||Math.abs(ln)>180){skip++;continue}
+    P.lat.push(la);P.lng.push(ln);P.d.push(Math.abs(d)*(ft?.3048:1));P.t.push(ci.t>=0?parseTime(c[ci.t]):null)}
+  return {P,skip}}
+async function tideCorrect(set){
+  const byDay=new Map();let cl=0,cg=0;for(let i=0;i<set.n;i++){cl+=set.lat[i];cg+=set.lng[i];if(set.t[i]==null)continue;const k=ymd(new Date(set.t[i]));let a=byDay.get(k);if(!a)byDay.set(k,a=[]);a.push(i)}
+  if(!byDay.size)return false;cl/=set.n;cg/=set.n;const tide=new Array(set.n).fill(null);let ok=0;
+  const st=$('#ctStat');if(st)st.textContent=`潮位補正のデータを取得中…（${byDay.size}日分）`;
+  for(const [day,ii] of byDay){try{const ti=tideInfo(await getMarine(cl,cg,day));if(!ti)continue;for(const i of ii){const l=levelAt(ti,set.t[i]);if(l!=null){tide[i]=+l.toFixed(3);ok++}}}catch{}}
+  set.tide=ok?tide:null;set.tideN=ok;await Store.put('sound',set).catch(()=>{});return ok>0}
+function gatherPts(){
+  const P={lat:[],lng:[],d:[]},off=+S.ct.off||0;
+  for(const z of soundSets){if(z.on===false)continue;for(let i=0;i<z.n;i++){let d=z.d[i]+off;if(S.ct.tide&&z.tide&&z.tide[i]!=null)d-=z.tide[i];P.lat.push(z.lat[i]);P.lng.push(z.lng[i]);P.d.push(Math.max(0,d))}}
+  if(S.ct.use)for(const r of recs)if(r.kind==='point'&&r.depth!=null){P.lat.push(r.lat);P.lng.push(r.lng);P.d.push(r.depth)}
+  return P}
+function computeContours(P){
+  const n=P.d.length;if(n<3||!window.Delaunator)return null;
+  let la0=0,ln0=0;for(let i=0;i<n;i++){la0+=P.lat[i];ln0+=P.lng[i]}la0/=n;ln0/=n;const pr=prj(la0,ln0),xy=new Float64Array(2*n);let d=P.d;
+  for(let i=0;i<n;i++){const q=pr.f(P.lat[i],P.lng[i]);xy[2*i]=q[0];xy[2*i+1]=q[1]}
+  const T=new Delaunator(xy).triangles,iv=+S.ct.iv||1,me2=(+S.ct.me||150)**2;
+  const e2=(i,j)=>{const dx=xy[2*i]-xy[2*j],dy=xy[2*i+1]-xy[2*j+1];return dx*dx+dy*dy};
+  const valid=[];for(let k=0;k<T.length;k+=3){const a=T[k],b=T[k+1],c=T[k+2];if(e2(a,b)<=me2&&e2(b,c)<=me2&&e2(c,a)<=me2)valid.push(k)}
+  let dmin=Infinity,dmax=-Infinity;for(const k of valid)for(let j=0;j<3;j++){const v=P.d[T[k+j]];if(v<dmin)dmin=v;if(v>dmax)dmax=v}
+  const sd=Float64Array.from(P.d);
+  for(let it=0;it<(+S.ct.sm||0);it++){const sum=new Float64Array(n),cnt=new Uint32Array(n);
+    for(const k of valid){const a=T[k],b=T[k+1],c=T[k+2];sum[a]+=sd[b]+sd[c];sum[b]+=sd[a]+sd[c];sum[c]+=sd[a]+sd[b];cnt[a]+=2;cnt[b]+=2;cnt[c]+=2}
+    for(let i=0;i<n;i++)if(cnt[i])sd[i]=.5*sd[i]+.5*sum[i]/cnt[i]}
+  d=sd;const byLv=new Map(),tri=valid.length;
+  for(const k of valid){
+    const a=T[k],b=T[k+1],c=T[k+2];
+    const lo=Math.min(d[a],d[b],d[c]),hi=Math.max(d[a],d[b],d[c]);
+    for(let m=Math.ceil(lo/iv);m*iv<=hi;m++){const lv=+(m*iv).toFixed(2);if(lv<=0)continue;const seg=[];
+      for(const [i,j] of [[a,b],[b,c],[c,a]]){if((d[i]>=lv)===(d[j]>=lv))continue;const p=Math.min(i,j),q=Math.max(i,j),t=(lv-d[p])/(d[q]-d[p]);seg.push({k:p*n+q,x:xy[2*p]+t*(xy[2*q]-xy[2*p]),y:xy[2*p+1]+t*(xy[2*q+1]-xy[2*p+1])})}
+      if(seg.length===2){let arr=byLv.get(lv);if(!arr)byLv.set(lv,arr=[]);arr.push(seg)}}}
+  if(!tri)return {lines:[],dmin:0,dmax:0,tri:0,n};
+  const lines=[],majorStep=iv<1?5:iv<2?5:iv<5?10:iv<10?25:50;
+  for(const [lv,segs] of byLv){
+    const adj=new Map();segs.forEach((g,i)=>{for(const e of g){let a=adj.get(e.k);if(!a)adj.set(e.k,a=[]);a.push(i)}});
+    const used=new Uint8Array(segs.length);
+    for(let s0=0;s0<segs.length;s0++){if(used[s0])continue;used[s0]=1;const line=[segs[s0][0],segs[s0][1]];
+      for(const dir of [1,0]){let end=dir?line[line.length-1]:line[0];
+        for(;;){const nx=(adj.get(end.k)||[]).find(j=>!used[j]);if(nx==null)break;used[nx]=1;const g=segs[nx],o=g[0].k===end.k?g[1]:g[0];if(dir)line.push(o);else line.unshift(o);end=o}}
+      let pts=line.map(p=>[p.x,p.y]);
+      for(let it=0;it<2&&pts.length>2;it++){const q=[pts[0]];for(let i=0;i<pts.length-1;i++){const A=pts[i],B=pts[i+1];q.push([.75*A[0]+.25*B[0],.75*A[1]+.25*B[1]],[.25*A[0]+.75*B[0],.25*A[1]+.75*B[1]])}q.push(pts[pts.length-1]);pts=q}
+      let len=0;for(let i=1;i<pts.length;i++)len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+      lines.push({lv,major:Math.abs(lv/majorStep-Math.round(lv/majorStep))<1e-6,len,pts:pts.map(p=>pr.b(p[0],p[1]))})}}
+  return {lines,dmin,dmax,tri,n,xy,sd:d,pr}}
+function drawContours(res){
+  if(!map)return;const g=layerOf('mycontour');g.clearLayers();if(!res)return;
+  ctRenderer=ctRenderer||L.canvas({padding:.4});const dark=document.body.classList.contains('dim'),op=S.op.mycontour??.95;
+  const cMin=dark?'#8fcaf0':'#2f6f9f',cMaj=dark?'#e2f3ff':'#0f3d63';
+  for(const ln of res.lines)L.polyline(ln.pts,{renderer:ctRenderer,color:ln.major?cMaj:cMin,weight:ln.major?2.2:1.1,opacity:op,interactive:false,smoothFactor:.6}).addTo(g);
+  ctLabelLayer=L.layerGroup().addTo(g);placeLabels();
+  if(S.ct.reef&&res.tri){if(!res.reefs)res.reefs=findReefs(res);for(const rf of res.reefs)L.marker([rf.lat,rf.lng],{icon:L.divIcon({className:'reef',html:`<b>▲</b><span>根 ${fmtDepth(rf.d)}m</span>`,iconSize:[0,0]}),keyboard:false,title:`根の候補 水深${fmtDepth(rf.d)}m`}).bindPopup(()=>reefPopup(rf)).addTo(g)}
+  ctPtsLayer=null;if(S.ct.pts&&res.P&&res.P.d.length<=30000){ctPtsLayer=L.layerGroup();for(let i=0;i<res.P.d.length;i++)L.circleMarker([res.P.lat[i],res.P.lng[i]],{renderer:ctRenderer,radius:1.4,stroke:false,fillColor:dark?'#ffd36b':'#d6127e',fillOpacity:op*.6,interactive:false}).addTo(ctPtsLayer)}
+  togglePts();
+}
+function rebuildContours(reveal){
+  const st=$('#ctStat');
+  if(!window.Delaunator){if(st)st.textContent='等深線の計算に使うライブラリを読み込めませんでした。通信のある場所で開き直してください。';return}
+  const P=gatherPts(),t0=performance.now();
+  try{ctRes=computeContours(P);if(ctRes)ctRes.P=P}catch(e){ctRes=null;toast('等深線を計算できませんでした：'+e.message,5000)}
+  drawContours(ctRes);
+  if(st)st.textContent=!P.d.length?'まだ測深データがありません。':!ctRes||!ctRes.tri?'線を引ける三角形がありません。点が3つ以上あるか、「点と点をつなぐ最大距離」を広げてください。':`測深点 ${P.d.length.toLocaleString()}点・水深 ${ctRes.dmin.toFixed(1)}〜${ctRes.dmax.toFixed(1)}m・線 ${ctRes.lines.length.toLocaleString()}本${S.ct.reef&&ctRes.reefs?`・根の候補 ${ctRes.reefs.length}か所`:''}（${Math.round(performance.now()-t0)}ミリ秒）`;
+  if(reveal&&ctRes&&ctRes.tri&&map){if(!S.over.mycontour){S.over.mycontour=true;applyLayers();saveSettings()}
+    let a=90,b=-90,c=180,e=-180;for(let i=0;i<P.d.length;i++){a=Math.min(a,P.lat[i]);b=Math.max(b,P.lat[i]);c=Math.min(c,P.lng[i]);e=Math.max(e,P.lng[i])}
+    closeSheets();show('map');setTimeout(()=>{map.invalidateSize();map.fitBounds([[a,c],[b,e]],{padding:[30,30],maxZoom:17})},50)}
+}
+/* 水深の数字：画面上で重ならない位置にだけ置く（拡大・移動のたびに置き直す） */
+function togglePts(){if(!ctPtsLayer)return;const g=layerOf('mycontour'),want=map.getZoom()>=16;if(want&&!g.hasLayer(ctPtsLayer))g.addLayer(ctPtsLayer);if(!want&&g.hasLayer(ctPtsLayer))g.removeLayer(ctPtsLayer)}
+function placeLabels(){
+  if(!map||!ctLabelLayer)return;ctLabelLayer.clearLayers();if(!ctRes||!S.ct.lbl||map.getZoom()<13)return;
+  const z=map.getZoom(),view=map.getBounds().pad(.3),W=34,H=16,boxes=[];let n=0;
+  const order=[...ctRes.lines].sort((a,b)=>(b.major-a.major)||(b.len-a.len));
+  for(const ln of order){if(n>=350)break;
+    let inView=false;for(const p of ln.pts)if(view.contains(p)){inView=true;break}if(!inView)continue;
+    const pp=ln.pts.map(p=>map.project(p,z)),cum=[0];for(let i=1;i<pp.length;i++)cum.push(cum[i-1]+pp[i].distanceTo(pp[i-1]));
+    const tot=cum[cum.length-1];if(tot<(ln.major?50:90))continue;
+    const k=Math.max(1,Math.floor(tot/320)),cands=tot>500?[...Array(k)].map((_,i)=>(i+.5)*tot/k):[tot/2,tot/3,2*tot/3];
+    for(const at of cands){let i=1;while(i<cum.length-1&&cum[i]<at)i++;const f=(at-cum[i-1])/((cum[i]-cum[i-1])||1),x=pp[i-1].x+(pp[i].x-pp[i-1].x)*f,y=pp[i-1].y+(pp[i].y-pp[i-1].y)*f;
+      if(boxes.some(b=>Math.abs(b[0]-x)<W&&Math.abs(b[1]-y)<H))continue;const ll=map.unproject([x,y],z);if(!view.contains(ll))continue;
+      boxes.push([x,y]);L.marker(ll,{icon:L.divIcon({className:'ctlbl',html:fmtDepth(ln.lv),iconSize:[36,14],iconAnchor:[18,7]}),interactive:false,keyboard:false}).addTo(ctLabelLayer);n++}}}
+const rebuildSoon=debounce(()=>rebuildContours(),500);
+const _plSoon=debounce(placeLabels,120);function placeLabelsSoon(){_plSoon()}
+function fmtSpan(z){let lo=Infinity,hi=-Infinity;for(const t of z.t)if(t!=null){if(t<lo)lo=t;if(t>hi)hi=t}if(lo===Infinity)return '日時なし';const f=t=>{const x=new Date(t);return `${x.getFullYear()}/${x.getMonth()+1}/${x.getDate()}`};return f(lo)===f(hi)?f(lo):`${f(lo)}〜${f(hi)}`}
+function renderCtSets(){
+  const el=$('#ctSets');if(!soundSets.length){el.innerHTML='<p class="note" style="margin:0">まだありません。魚探データを読み込むか、測深点を手で打ってください。</p>';return}
+  el.innerHTML=soundSets.map(z=>`<div class="opt"><label><input type="checkbox" data-sset="${esc(z.id)}" ${z.on!==false?'checked':''}><span><b>${esc(z.name)}</b><small>${(z.n||0).toLocaleString()}点・${esc(fmtSpan(z))}・${z.tide?`潮位補正済み ${z.tideN||0}点`:'潮位補正なし'}</small></span></label><div class="row" style="margin-left:32px"><button class="btn sm" type="button" data-sdel="${esc(z.id)}">削除</button></div></div>`).join('')}
+function fillCtForm(){$('#ct_sm').value=String(S.ct.sm??2);$('#ct_iv').value=String(S.ct.iv);$('#ct_me').value=String(S.ct.me);$('#ct_off').value=S.ct.off||'';for(const k of ['tide','lbl','pts','use','reef'])$('#ct_'+k).checked=!!S.ct[k];$('#ct_rt').value=String(S.ct.rt??1.5)}
+function openCt(){renderCtSets();fillCtForm();openSheet('#sh-ct');rebuildContours()}
+$('#openCt').addEventListener('click',openCt);
+$('#sh-ct').addEventListener('change',async e=>{const t=e.target;
+  if(t.dataset.sset){const z=soundSets.find(x=>x.id===t.dataset.sset);if(z){z.on=t.checked;await Store.put('sound',z).catch(()=>{});rebuildContours()}return}
+  if(!/^ct_/.test(t.id))return;const k=t.id.slice(3);S.ct[k]=t.type==='checkbox'?t.checked:(k==='off'?(num(t.value)||0):+t.value);saveSettings();
+  if(k==='tide'&&t.checked)for(const z of soundSets)if(!z.tide)await tideCorrect(z);
+  if(k==='tide')renderCtSets();rebuildContours()});
+$('#sh-ct').addEventListener('click',async e=>{const b=e.target.closest('[data-sdel]');if(!b)return;const z=soundSets.find(x=>x.id===b.dataset.sdel);if(!z||!await ask(`測深データ「${z.name}」（${z.n}点）を削除します。`,'削除する',true))return;
+  await Store.del('sound',z.id);soundSets=soundSets.filter(x=>x!==z);renderCtSets();rebuildContours()});
+$('#ctFile').addEventListener('change',async e=>{
+  const files=[...e.target.files];e.target.value='';
+  for(const f of files){try{
+    const txt=await f.text(),isGpx=/\.gpx$/i.test(f.name)||/<gpx[\s>]/i.test(txt.slice(0,3000));const {P,skip}=isGpx?parseGPX(txt):parseCSV(txt);
+    if(P.d.length<3){toast(`${f.name}：水深付きの点が見つかりませんでした`,5000);continue}
+    const D=decimate(P,2),z={id:uid(),name:f.name,src:'file',created:new Date().toISOString(),n:D.d.length,raw:P.d.length,lat:D.lat,lng:D.lng,d:D.d,t:D.t,tide:null,on:true};
+    if(S.ct.tide)await tideCorrect(z);
+    await Store.put('sound',z);soundSets.push(z);
+    toast(`${f.name}：${P.d.length.toLocaleString()}点を読み込みました${skip?`（水深のない ${skip}点は除外）`:''}`,4500)
+  }catch(err){toast(`${f.name}：${err.message}`,6000)}}
+  renderCtSets();rebuildContours()});
+$('#ctBuild').addEventListener('click',async()=>{if(S.ct.tide)for(const z of soundSets)if(!z.tide)await tideCorrect(z);renderCtSets();rebuildContours(true)});
+/* 測深点を手で打つ */
+function drawManual(){if(!map)return;if(!manualLayer)manualLayer=L.layerGroup().addTo(map);manualLayer.clearLayers();if(!depthMode)return;const z=soundSets.find(x=>x.id===MANUAL);if(!z)return;
+  for(let i=0;i<z.n;i++)L.circleMarker([z.lat[i],z.lng[i]],{radius:4,color:'#fff',weight:1.5,fillColor:'#d6127e',fillOpacity:1,interactive:false}).bindTooltip(fmtDepth(z.d[i]),{permanent:true,direction:'top',offset:[0,-4],className:'ptlbl'}).addTo(manualLayer)}
+function setDepthMode(on){
+  if(on&&measuring)setMeasure(false);depthMode=on;$('#dbar').classList.toggle('on',on);$('#filters').style.display=on?'none':'';$('#addBtn').hidden=on;drawManual();
+  if(on){closeSheets();show('map');if(!S.over.mycontour){S.over.mycontour=true;applyLayers();saveSettings()}setTimeout(()=>$('#dVal').focus(),80)}
+  else{const z=soundSets.find(x=>x.id===MANUAL);if(z&&S.ct.tide)tideCorrect(z).then(()=>rebuildContours())}}
+async function addManual(lat,lng){
+  const v=num($('#dVal').value);if(v==null||v<0){toast('先に水深（m）を入れてください');$('#dVal').focus();return}
+  let z=soundSets.find(x=>x.id===MANUAL);if(!z){z={id:MANUAL,name:'手で打った測深点',src:'manual',created:new Date().toISOString(),n:0,lat:[],lng:[],d:[],t:[],tide:null,on:true};soundSets.push(z)}
+  z.lat.push(+lat.toFixed(7));z.lng.push(+lng.toFixed(7));z.d.push(v);z.t.push(Date.now());if(z.tide)z.tide.push(null);z.n=z.d.length;
+  try{await Store.put('sound',z)}catch(err){toast('保存できませんでした：'+err.message,5000);return}
+  drawManual();toast(`水深 ${fmtDepth(v)}m を追加しました（${z.n}点目）`);rebuildSoon()}
+$('#ctManual').addEventListener('click',()=>setDepthMode(true));
+$('#dEnd').addEventListener('click',()=>setDepthMode(false));
+$('#dCenter').addEventListener('click',()=>{const c=center();addManual(c.lat,c.lng)});
+$('#dGps').addEventListener('click',()=>startGps(fx=>addManual(fx.lat,fx.lng)));
+$('#dVal').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#dCenter').click()}});
+
+/* ---------- ポイントごとの釣果 ---------- */
+let PS=new Map();
+const distM=(a,b)=>{const r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 12742000*Math.asin(Math.sqrt(x))};
+function pointOf(c){if(c.pointId){const p=recs.find(x=>x.id===c.pointId&&x.kind==='point');if(p)return p}let best=null,bd=+S.ptR||300;for(const p of recs)if(p.kind==='point'){const d=distM(c,p);if(d<=bd){bd=d;best=p}}return best}
+function pointStats(){const m=new Map();for(const c of recs){if(c.kind!=='catch')continue;const p=pointOf(c);if(!p)continue;let s=m.get(p.id);if(!s)m.set(p.id,s={n:0,c:0,sp:new Map(),list:[]});s.c++;s.list.push(c);if(!c.skunk&&c.species){const k=c.n??1;s.n+=k;s.sp.set(c.species,(s.sp.get(c.species)||0)+k)}}return m}
+function ptSummary(p){const s=PS.get(p.id);if(s&&s.sp.size)return [...s.sp.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`${k}${v}`).join('・');return p.targets?`狙い：${p.targets}`:''}
+function pointSummaryHTML(p){
+  const s=PS.get(p.id);
+  if(!s)return `<div class="card"><h3>このポイントの釣果</h3><p class="note" style="margin:0">まだありません。このポイントを選んで記録した釣果と、${S.ptR||300}m以内で記録した釣果がここに集まります。</p></div>`;
+  const sp=[...s.sp.entries()].sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...sp.map(x=>x[1]));
+  return `<div class="card"><h3>このポイントの釣果（${s.c}件・${s.n}匹）</h3>${sp.length?`<div class="bars">${sp.map(([k,v],i)=>`<div class="bar${i===0?' top':''}"><span>${esc(k)}</span><span class="tr"><i style="width:${(v/mx*100).toFixed(1)}%"></i></span><em><b>${v}</b>匹</em></div>`).join('')}</div>`:'<p class="note" style="margin:0">釣れなかった記録だけです</p>'}</div>`
+    +bars('よく釣れた月',group(s.list,r=>`${parseLocal(r.t).getMonth()+1}月`,[...Array(12)].map((_,i)=>`${i+1}月`)))
+    +bars('潮名別',group(s.list,r=>r.tide,['大潮','中潮','小潮','長潮','若潮']))
+    +`<h3 style="margin:12px 0 8px">最近の釣果</h3>${s.list.slice(0,5).map(recCard).join('')}`}
+$('#ptR').addEventListener('change',e=>{S.ptR=+e.target.value;saveSettings();renderAll()});
+$('#imWpt').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;let doc;
+  try{doc=new DOMParser().parseFromString(await f.text(),'application/xml');if(doc.getElementsByTagName('parsererror').length)throw 0}catch{toast('GPXとして読めません');return}
+  const add=[];let dup=0;
+  for(const el of doc.getElementsByTagName('wpt')){
+    const lat=parseFloat(el.getAttribute('lat')),lng=parseFloat(el.getAttribute('lon'));if(!isFinite(lat)||!isFinite(lng))continue;
+    const ch=n=>{for(const c of el.children)if((c.localName||'').toLowerCase()===n)return c.textContent.trim();return ''};
+    let depth=null;for(const c of el.getElementsByTagName('*'))if((c.localName||'').toLowerCase()==='depth'){depth=parseFloat(c.textContent);break}
+    const name=ch('name')||null;if(recs.some(r=>r.kind==='point'&&(r.name||'')===(name||'')&&distM(r,{lat,lng})<30)||add.some(r=>(r.name||'')===(name||'')&&distM(r,{lat,lng})<30)){dup++;continue}
+    const tm=parseTime(ch('time')),memo=[...new Set([ch('desc'),ch('cmt')].filter(Boolean))].join('\n')||null;
+    add.push({id:uid(),created:new Date().toISOString(),updated:new Date().toISOString(),kind:'point',t:localISO(tm?new Date(tm):new Date()),lat:+lat.toFixed(6),lng:+lng.toFixed(6),name,ptype:null,targets:null,depth:isFinite(depth)?+Math.abs(depth).toFixed(1):null,bottom:null,memo,photos:[]})}
+  if(!add.length){toast(dup?`すべて登録済みでした（${dup}件）`:'ウェイポイントが見つかりませんでした',4500);return}
+  if(!await ask(`ウェイポイント${add.length}件をポイントとして取り込みます。${dup?`同じ名前・位置で登録済みの${dup}件は除きます。`:''}`,'取り込む'))return;
+  for(const r of add)await Store.put('recs',r);recs.push(...add);recs.sort(byTime);renderAll();toast(`${add.length}件のポイントを取り込みました`)});
+
+/* ---------- 根の自動検出（測深データから） ---------- */
+function findReefs(res){
+  const {xy,sd,n,pr}=res,R1=40,R2=110,cell=R2,thr=+S.ct.rt||1.5,grid=new Map();if(!xy||!sd)return [];
+  for(let i=0;i<n;i++){const k=Math.floor(xy[2*i]/cell)+','+Math.floor(xy[2*i+1]/cell);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(i)}
+  const cand=[];
+  for(let i=0;i<n;i++){
+    const x=xy[2*i],y=xy[2*i+1],gx=Math.floor(x/cell),gy=Math.floor(y/cell);let isMin=true,sum=0,cnt=0;const oct=new Set();
+    for(let dx=-1;dx<=1&&isMin;dx++)for(let dy=-1;dy<=1&&isMin;dy++){const a=grid.get((gx+dx)+','+(gy+dy));if(!a)continue;
+      for(const j of a){if(j===i)continue;const ex=xy[2*j]-x,ey=xy[2*j+1]-y,d2=ex*ex+ey*ey;
+        if(d2<=R1*R1){if(sd[j]<sd[i]){isMin=false;break}}else if(d2<=R2*R2){sum+=sd[j];cnt++;oct.add(((Math.round(Math.atan2(ey,ex)/(Math.PI/4))%8)+8)%8)}}}
+    if(!isMin||cnt<8||oct.size<6)continue;const prom=sum/cnt-sd[i];if(prom>=thr)cand.push({i,prom})}
+  cand.sort((a,b)=>b.prom-a.prom);const sel=[];
+  for(const c of cand){if(sel.some(s=>{const ex=xy[2*s.i]-xy[2*c.i],ey=xy[2*s.i+1]-xy[2*c.i+1];return ex*ex+ey*ey<80*80}))continue;sel.push(c);if(sel.length>=200)break}
+  return sel.map(c=>{const q=pr.b(xy[2*c.i],xy[2*c.i+1]);return {lat:q[0],lng:q[1],d:sd[c.i],prom:c.prom}})}
+function reefPopup(rf){const el=document.createElement('div');
+  el.innerHTML=`<b>根の候補</b><br>水深 約${fmtDepth(rf.d)}m（まわりより約${fmtDepth(rf.prom)}m浅い）<br><span style="font-size:12px;color:#55656d">自分の測深データからの推定です</span><br>`;
+  const b=document.createElement('button');b.type='button';b.className='btn sm pri';b.style.marginTop='6px';b.textContent='ポイントとして登録';
+  b.onclick=()=>{map.closePopup();openForm({kind:'point',lat:rf.lat,lng:rf.lng,preset:{name:'根（自動検出）',ptype:'根・岩礁',depth:+rf.d.toFixed(1)}})};el.append(b);return el}
+
+/* ---------- 海しる（海上保安庁）API ---------- */
+const MSL=[
+  {k:'seabed',id:'seabed_nature',minZ:12,name:'底質（砂・泥・石・岩など／電子海図）',desc:'電子海図にある底質の記号。ズーム12以上で表示'},
+  {k:'obstr',id:'seabed_obstruction',minZ:11,name:'海底障害物',desc:'仕掛けや錨が掛かりやすい障害物。ズーム11以上'},
+  {k:'wreck',id:'wreck',minZ:10,name:'沈船',desc:'沈んだ船の位置。ズーム10以上'},
+  {k:'teichi',id:'fixed_gear_fishery_right',minZ:10,name:'定置網の区域（定置漁業権）',desc:'定置網が免許されている区域。網が入っている正確な位置とは限りません。ズーム10以上'},
+  {k:'island',id:'island_name',minZ:11,name:'島の名前',desc:'ズーム11以上'},
+  {k:'feat',id:'undersea_feature_name',minZ:8,name:'海底地形の名前（堆・海丘など）',desc:'ズーム8以上'}];
+const MS={defs:new Map(),groups:{},loaded:{},mode:null,stat:'',attr:false,seq:0};
+const MS_BASE='https://api.msil.go.jp/arcgis/rest/services/FeatureService/v3/';
+const msUrl=(path,params)=>MS_BASE+path+'?'+new URLSearchParams(Object.assign({},params,{'subscription-key':S.msil.key}));
+function jsonp(url,ms=20000){return new Promise((res,rej)=>{const cb='__msil'+uid(),s=document.createElement('script');
+  const done=()=>{clearTimeout(t);delete window[cb];s.remove()},t=setTimeout(()=>{done();rej(new Error('応答がありません'))},ms);
+  window[cb]=d=>{done();res(d)};s.onerror=()=>{done();rej(new Error('接続できません'))};s.src=url+'&callback='+cb;document.head.append(s)})}
+async function msGet(url){
+  if(MS.mode!=='jsonp'){
+    let r;try{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);r=await fetch(url,{signal:c.signal});clearTimeout(t)}
+    catch(e){if(MS.mode==='fetch')throw new Error('通信できません');r=null}
+    if(r){if(r.status===401||r.status===403)throw Object.assign(new Error('APIキーが使えません（入力ミスか、キーの期限切れ）'),{auth:true});
+      const j=await r.json().catch(()=>({}));if(j.error)throw new Error(j.error.message||'海しるからエラーが返りました');MS.mode='fetch';return j}}
+  const j=await jsonp(url);if(j&&(j.statusCode===401||j.statusCode===403))throw Object.assign(new Error('APIキーが使えません'),{auth:true});
+  if(j&&j.error)throw new Error(j.error.message||'海しるからエラーが返りました');MS.mode='jsonp';return j}
+async function msDef(id){if(MS.defs.has(id))return MS.defs.get(id);const j=await msGet(msUrl(id+'/FeatureServer',{f:'json'}));const d={layers:(j.layers||[]).map(l=>({id:l.id,name:l.name||''}))};MS.defs.set(id,d);return d}
+function msApply(){if(!map)return;let any=false;
+  for(const l of MSL){const g=MS.groups[l.k]||(MS.groups[l.k]=L.layerGroup()),want=!!(S.msil.key&&S.msil.on[l.k]);if(want)any=true;
+    if(want&&!map.hasLayer(g))g.addTo(map);if(!want&&map.hasLayer(g)){map.removeLayer(g);g.clearLayers();MS.loaded[l.k]=null}}
+  const A='出典：<a href="https://www.msil.go.jp/" target="_blank" rel="noopener">海しる（海上保安庁）</a>';
+  if(any&&!MS.attr){map.attributionControl.addAttribution(A);MS.attr=true}else if(!any&&MS.attr){map.attributionControl.removeAttribution(A);MS.attr=false}}
+const msName=a=>{for(const k of Object.keys(a)){if(/^(name|objnam|nam|jname|name_?j|名称|島名|地名)$/i.test(k)&&a[k])return String(a[k])}for(const k of Object.keys(a)){if(/name|nam|名称|名$/i.test(k)&&typeof a[k]==='string'&&a[k].trim())return a[k]}return ''};
+function seabedStyle(n){n=n||'';
+  if(n.includes('砂'))return {s:'砂',c:'#e2bf5c',t:'#3a2a00'};if(n.includes('泥')||n.includes('粘土'))return {s:'泥',c:'#6b6b4b',t:'#fff'};
+  if(n.includes('岩')||n.includes('石'))return {s:'岩',c:'#7a4a2a',t:'#fff'};if(n.includes('礫'))return {s:'礫',c:'#8f9aa0',t:'#fff'};
+  if(n.includes('貝'))return {s:'貝',c:'#efe6d6',t:'#5a4a2a'};if(n.includes('さんご')||n.includes('サンゴ'))return {s:'珊',c:'#ff8a65',t:'#3a1200'};
+  if(n.includes('溶岩'))return {s:'溶',c:'#3b3b3b',t:'#fff'};return {s:'底',c:'#c7d3d8',t:'#13242e'}}
+const OBS_SVG='<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8.5" fill="rgba(255,255,255,.55)" stroke="#5b1f7a" stroke-width="2" stroke-dasharray="2.5 2.5"/><path d="M7.5 11h7M11 7.5v7" stroke="#5b1f7a" stroke-width="2"/></svg>';
+const WRECK_SVG='<svg width="26" height="16" viewBox="0 0 26 16"><rect x="0" y="0" width="26" height="16" rx="4" fill="rgba(255,255,255,.6)"/><path d="M3 8h20M8 4v8M13 3v10M18 4v8" stroke="#13242e" stroke-width="2" stroke-linecap="round"/></svg>';
+const MS_KEYS={objnam:'名称',nobjnm:'名称',name:'名称',valsou:'水深（m）',catwrk:'沈船の種類',catobs:'障害物の種類',watlev:'水面との関係',natsur:'底質',natqua:'底質の性状',expsou:'水深の扱い',quasou:'水深の確かさ',sordat:'調査日',inform:'情報',ninfom:'情報',verlen:'長さ'};
+function msPopup(l,ly,a){const rows=Object.entries(a).filter(([k,v])=>v!=null&&v!==''&&!/^(objectid|fid|globalid|shape)/i.test(k)).slice(0,14)
+  .map(([k,v])=>`<tr><td>${esc(MS_KEYS[k.toLowerCase()]||k)}</td><td>${esc(/date|日/i.test(k)&&typeof v==='number'&&v>1e11?new Date(v).toLocaleDateString('ja-JP'):v)}</td></tr>`).join('');
+  return `<b>${esc(l.name.replace(/（.*$/,''))}${ly.name&&!/^[\x00-\x7f]+$/.test(ly.name)?`：${esc(ly.name)}`:''}</b>${rows?`<table>${rows}</table>`:''}<div style="font-size:11px;color:#55656d;margin-top:4px">出典：海しる（海上保安庁）</div>`}
+function ringsToPolys(rings){const area=r=>{let s=0;for(let i=0,j=r.length-1;i<r.length;j=i++)s+=(r[j][0]-r[i][0])*(r[j][1]+r[i][1]);return s};const out=[];
+  for(const r of rings){const ll=r.map(p=>[p[1],p[0]]);if(area(r)>=0||!out.length)out.push([ll]);else out[out.length-1].push(ll)}return out}
+function msRender(l,out){
+  const g=MS.groups[l.k];g.clearLayers();
+  for(const {ly,f} of out){const a=f.attributes||{},geo=f.geometry;if(!geo)continue;const nm=msName(a);let lyr=null;
+    if(geo.x!=null){const ll=[geo.y,geo.x];
+      if(l.k==='seabed'){const st=seabedStyle(ly.name);lyr=L.marker(ll,{icon:L.divIcon({className:'sbm',html:`<span style="background:${st.c};color:${st.t}">${st.s}</span>`,iconSize:[20,18],iconAnchor:[10,9]}),title:ly.name})}
+      else if(l.k==='obstr')lyr=L.marker(ll,{icon:L.divIcon({className:'msym',html:OBS_SVG,iconSize:[22,22],iconAnchor:[11,11]}),title:'海底障害物'});
+      else if(l.k==='wreck')lyr=L.marker(ll,{icon:L.divIcon({className:'msym',html:WRECK_SVG,iconSize:[26,16],iconAnchor:[13,8]}),title:'沈船'});
+      else if(l.k==='island'||l.k==='feat'){if(!nm)continue;lyr=L.marker(ll,{icon:L.divIcon({className:l.k==='island'?'msname':'msfeat',html:`<span>${esc(nm)}</span>`,iconSize:[0,0]}),keyboard:false})}
+      else lyr=L.circleMarker(ll,{radius:6,color:'#e07b00',weight:2,fillOpacity:.3})}
+    else if(geo.rings){const t=l.k==='teichi',col=t?'#e07b00':seabedStyle(ly.name).c;
+      lyr=L.layerGroup(ringsToPolys(geo.rings).map(pg=>{const p=L.polygon(pg,{color:col,weight:2,dashArray:t?'6 4':null,fillColor:col,fillOpacity:t?.14:.25});if(nm)p.bindTooltip(esc(nm),{sticky:true});p.bindPopup(()=>msPopup(l,ly,a));return p}))}
+    else if(geo.paths)lyr=L.polyline(geo.paths.map(r=>r.map(p=>[p[1],p[0]])),{color:'#7a4a2a',weight:2});
+    if(!lyr)continue;if(lyr.bindPopup&&!geo.rings)lyr.bindPopup(()=>msPopup(l,ly,a));lyr.addTo(g)}}
+async function msRefresh(force){
+  if(!map||!S.msil.key)return;const z=map.getZoom(),view=map.getBounds(),seq=++MS.seq,msgs=[];
+  for(const l of MSL){
+    if(!S.msil.on[l.k])continue;
+    if(z<l.minZ){MS.groups[l.k]&&MS.groups[l.k].clearLayers();MS.loaded[l.k]=null;msgs.push(`${l.name.replace(/（.*$/,'')}：ズーム${l.minZ}以上で表示`);continue}
+    const ld=MS.loaded[l.k];if(!force&&ld&&ld.b.contains(view)&&Math.abs(ld.z-z)<=2){msgs.push(ld.msg);continue}
+    try{
+      const def=await msDef(l.id),b=view.pad(.35),px=360/(256*2**z),out=[];let more=false;
+      for(const ly of def.layers){
+        const j=await msGet(msUrl(`${l.id}/FeatureServer/${ly.id}/query`,{where:'1=1',geometry:[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join(','),geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:'*',returnGeometry:'true',outSR:'4326',maxAllowableOffset:String(+(px*.8).toPrecision(2)),resultRecordCount:'1000',f:'json'}));
+        if(j.exceededTransferLimit)more=true;for(const f of j.features||[])out.push({ly,f})}
+      if(seq!==MS.seq)return;msRender(l,out);
+      const msg=`${l.name.replace(/（.*$/,'')}：${out.length}件${more?'（多すぎるため一部。拡大してください）':''}`;MS.loaded[l.k]={b,z,msg};msgs.push(msg)
+    }catch(e){msgs.push(`${l.name.replace(/（.*$/,'')}：${e.message}`);if(e.auth){MS.stat=msgs.join(' ／ ');renderMsStat();toast('海しる：'+e.message,6000);return}}}
+  if(seq!==MS.seq)return;MS.stat=msgs.join(' ／ ');renderMsStat()}
+const msRefreshSoon=debounce(()=>msRefresh(),450);
+function renderMsStat(){const el=$('#msStat');if(el&&S.msil.key)el.textContent=MS.stat}
+function msInfoText(){$('#msInfo').textContent=S.msil.key?`キー設定済み。${MS.mode?`接続方式：${MS.mode==='fetch'?'通常':'JSONP'}`:''}`:'キーは未設定です。'}
+$('#msSave').addEventListener('click',async()=>{
+  const k=$('#msKey').value.trim();S.msil.key=k;MS.defs.clear();MS.mode=null;MS.loaded={};saveSettings();msApply();
+  if(!k){$('#msInfo').textContent='キーを消しました。海しるの情報は表示しません。';return}
+  $('#msInfo').textContent='接続を確かめています…';
+  try{const d=await msDef('seabed_nature');$('#msInfo').textContent=`接続できました（底質のデータ ${d.layers.length}種類）。地図レイヤーの「海図の情報（海しる）」から表示を切り替えられます。`;msRefresh(true)}
+  catch(e){$('#msInfo').textContent=`接続できませんでした：${e.message}`}});
+
+/* ---------- 画面切替 ---------- */
+let curView='map';
+function show(v){curView=v;$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  if(v==='map'&&map)setTimeout(()=>map.invalidateSize(),0);if(v==='list')renderList();if(v==='stats')renderStats();if(v==='set'){renderStoreInfo();homeInfo();$('#msKey').value=S.msil.key||'';$('#ptR').value=String(S.ptR||300);msInfoText()}
+  if(v==='sea')loadSea()}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+function renderAll(){PS=pointStats();renderFilters();renderMarkers();renderList();refreshDatalist();if(curView==='stats')renderStats();if(curView==='set')renderStoreInfo()}
+
+/* ---------- 地図のボタン ---------- */
+$('#addBtn').addEventListener('click',()=>{const c=center();openForm({lat:c.lat,lng:c.lng})});
+$('#bLayers').addEventListener('click',()=>{renderLayerSheet();openSheet('#sh-layers')});
+$('#bGps').addEventListener('click',()=>{if(gpsWatch!=null){if(gpsFix&&map&&map.distance(map.getCenter(),[gpsFix.lat,gpsFix.lng])>30){map.panTo([gpsFix.lat,gpsFix.lng]);return}stopGps()}else startGps()});
+$('#bMeasure').addEventListener('click',()=>setMeasure(!measuring));
+$('#mEnd').addEventListener('click',()=>setMeasure(false));
+$('#mUndo').addEventListener('click',()=>{mPts.pop();drawMeasure()});
+$('#mClear').addEventListener('click',()=>{mPts=[];drawMeasure()});
+$('#hud').addEventListener('click',async()=>{const c=center();const txt=`${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}（${dmm(c.lat,'N','S')} ${dmm(c.lng,'E','W')}）`;try{await navigator.clipboard.writeText(txt);toast('座標をコピーしました')}catch{toast(txt,5000)}});
+$('#hintX').addEventListener('click',()=>{$('#hint').hidden=true;S.hint=false;saveSettings()});
+
+/* ---------- 起動 ---------- */
+(async()=>{
+  await Store.init();
+  try{const saved=await Store.getKV('settings');if(saved)S=Object.assign(S,saved,{over:Object.assign({},DEF.over,saved.over),op:Object.assign({},DEF.op,saved.op),custom:Array.isArray(saved.custom)?saved.custom:[],ct:Object.assign({},DEF.ct,saved.ct),msil:Object.assign({},DEF.msil,saved.msil,{on:Object.assign({},DEF.msil.on,saved.msil&&saved.msil.on)})})}catch{}
+  applyTheme();buildStatic();
+  try{recs=(await Store.all('recs')).sort(byTime)}catch{recs=[]}
+  initMap();$('#hint').hidden=!S.hint;msApply();
+  renderAll();updateTideChip();msRefresh();
+  try{soundSets=await Store.all('sound')}catch{soundSets=[]}if(soundSets.length)rebuildContours();
+  if(!Store.db)toast('この環境ではデータを保存できません。閉じると記録が消えます',6000);
+})();
+}
+</script>
+</body>
+</html>
