@@ -108,6 +108,7 @@ nav#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
 .mlbl::before{display:none}
 .ctlbl{color:#3b47b8;font-size:13px;font-weight:600;line-height:16px;text-align:center;white-space:nowrap;pointer-events:none;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff,0 0 1px #fff}
 .ctlbl.c10{color:#e8761c}
+.ctlbl.msc{color:#6b21a8}.dim .ctlbl.msc{color:#d8b4fe}
 .jegg{margin:12px 0 0;border:1px solid var(--line,#d5dde2);border-radius:10px;padding:8px 12px}.jegg summary{font-weight:700;cursor:pointer}.jegg ol{padding-left:20px;margin:6px 0}
 .dim .ctlbl{color:#b9c4ff;text-shadow:0 0 3px #000,0 0 3px #000}.dim .ctlbl.c10{color:#ffab5e}
 </style>
@@ -424,7 +425,7 @@ dl.kv dd{margin:0;overflow-wrap:anywhere}
       <label class="f ck"><input type="checkbox" id="ct_lbl">水深の数字を表示</label>
       <label class="f ck"><input type="checkbox" id="ct_pts">測深点も表示（大きく拡大したとき）</label>
       <label class="f ck full"><input type="checkbox" id="ct_use">ポイント記録の「水深」も使う</label>
-      <label class="f ck"><input type="checkbox" id="ct_tint">水深で海を色分け</label>
+      <label class="f ck"><input type="checkbox" id="ct_tint2">水深で海を色分けする（オフのときは海をすべて同じ色にします）</label>
       <label class="f ck"><input type="checkbox" id="ct_chart">陸を淡くして海と見分けやすくする（標準地図・淡色地図のとき）</label>
       <label class="f ck"><input type="checkbox" id="ct_reef">根を自動で探す</label>
       <label class="f">根とみなす高さ<select id="ct_rt"><option value="1">周囲より1m以上</option><option value="1.5">1.5m以上</option><option value="2">2m以上</option><option value="3">3m以上</option></select></label>
@@ -522,7 +523,7 @@ const Store={db:null,mem:{recs:new Map(),photos:new Map(),sound:new Map(),kv:new
   setKV(k,v){return this.put('kv',{k,v})}};
 
 /* ---------- 状態 ---------- */
-const DEF={view:{lat:34.07,lng:136.235,z:12},home:null,base:'std',over:{depth:false,seamark:true,ccm:false,basect:true,mycontour:true,names:false},op:{depth:.55,ccm:.85,seamark:1,basect:.95,mycontour:.95,names:.5},custom:[],theme:'auto',hint:true,ct:{iv:1,me:150,off:0,sm:2,tide:true,lbl:true,pts:false,use:true,reef:true,rt:1.5,tint:true,chart:true},ptR:300,msil:{key:'',on:{seabed:true,obstr:true,wreck:true,teichi:true,island:true,feat:true}}};
+const DEF={view:{lat:34.07,lng:136.235,z:12},home:null,base:'std',over:{depth:false,seamark:true,ccm:false,basect:true,mycontour:true,names:false},op:{depth:.55,ccm:.85,seamark:1,basect:.95,mycontour:.95,names:.5},custom:[],theme:'auto',hint:true,ct:{iv:1,me:150,off:0,sm:2,tide:true,lbl:true,pts:false,use:true,reef:true,rt:1.5,tint2:false,chart:true},ptR:300,msil:{key:'',on:{dcont:true,seabed:true,obstr:true,wreck:true,teichi:true,island:true,feat:true}}};
 let S=JSON.parse(JSON.stringify(DEF));
 let recs=[];
 const F={kind:'all',sp:'',per:'all'};
@@ -1067,7 +1068,7 @@ function drawContours(res){
   const wantA=!!(res&&res.P&&res.P.nGrid);if(wantA!==jeggAttr){wantA?map.attributionControl.addAttribution(JEGG_ATTR):map.attributionControl.removeAttribution(JEGG_ATTR);jeggAttr=wantA}
   if(!res)return;
   ctRenderer=ctRenderer||L.canvas({padding:.4});const dark=document.body.classList.contains('dim'),op=S.op.mycontour??.95;
-  if(S.ct.tint&&res.tris&&res.tris.length){const t=new TintLayer({opacity:op*.85,zIndex:3});t.res=res;t.addTo(g)}
+  if(S.ct.tint2&&res.tris&&res.tris.length){const t=new TintLayer({opacity:op*.85,zIndex:3});t.res=res;t.addTo(g)}
   ctMinor=L.layerGroup();ctMid=L.layerGroup();const top=lv=>Math.abs(lv/(lv<=100?50:100)-Math.round(lv/(lv<=100?50:100)))<1e-6;
   for(const ln of res.lines){const k=lvClass(ln.lv);
     const st=k===2?{color:dark?'#ffab5e':'#e8761c',weight:1.7,opacity:op}:k===1?{color:dark?'#a9b6ff':'#3b47b8',weight:1.25,opacity:op}:{color:dark?'#7fa6d6':'#4a6fa5',weight:.75,opacity:op*.6};
@@ -1135,8 +1136,8 @@ const BaseTiles=L.GridLayer?L.GridLayer.extend({createTile(c,done){
   const sz=this.getTileSize(),r=Math.min(2,Math.max(1,Math.round(window.devicePixelRatio||1))),cv=document.createElement('canvas');cv.width=sz.x*r;cv.height=sz.y*r;
   const z=c.z,k=2**z,ox=c.x*sz.x,oy=c.y*sz.y,tx0=ox/k,ty0=oy/k,tx1=(ox+sz.x)/k,ty1=(oy+sz.y)/k,dark=document.body.classList.contains('dim'),chart=chartMode();
   const paint=(ctx,fill)=>{ctx.setTransform(r,0,0,r,0,0);
-    if(fill){ctx.fillStyle=dark?'rgb(38,62,82)':'rgb(226,243,250)';ctx.fillRect(0,0,sz.x,sz.y)}
-    if(S.ct.tint){for(const b of prepBands()){ctx.fillStyle=b.col;for(const p of b.polys){if(p.x1<tx0||p.x0>tx1||p.y1<ty0||p.y0>ty1)continue;ctx.beginPath();for(const f of p.rs){for(let i=0;i<f.length;i+=2){const x=f[i]*k-ox,y=f[i+1]*k-oy;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath()}ctx.fill('evenodd')}}
+    if(fill){ctx.fillStyle=dark?'rgb(38,62,82)':'rgb(190,225,245)';ctx.fillRect(0,0,sz.x,sz.y)}
+    if(S.ct.tint2){for(const b of prepBands()){ctx.fillStyle=b.col;for(const p of b.polys){if(p.x1<tx0||p.x0>tx1||p.y1<ty0||p.y0>ty1)continue;ctx.beginPath();for(const f of p.rs){for(let i=0;i<f.length;i+=2){const x=f[i]*k-ox,y=f[i+1]*k-oy;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath()}ctx.fill('evenodd')}}
       if(dark){ctx.fillStyle='rgba(8,20,30,.5)';ctx.fillRect(0,0,sz.x,sz.y)}}
     ctx.lineJoin='round';ctx.lineCap='round';const vis=L=>z>=12||(z>=11?L.k===2:L.k===2&&L.top);
     const ST=dark?[{c:'#8fb0d8',w:.7,a:.7},{c:'#b9c4ff',w:1.1,a:1,h:'rgba(10,25,40,.7)',hw:3},{c:'#ffb067',w:1.7,a:1,h:'rgba(10,25,40,.75)',hw:3.6}]:[{c:'#41608f',w:.7,a:.7},{c:'#2f3d9c',w:1.1,a:1,h:'rgba(255,255,255,.6)',hw:3},{c:'#e8761c',w:1.8,a:1,h:'rgba(255,255,255,.75)',hw:3.8}];
@@ -1173,10 +1174,10 @@ function drawBase(){
 function toggleMinor(){if(!map)return;const z=map.getZoom();for(const [k,ly,min] of [['mycontour',ctMinor,12],['mycontour',ctMid,11],['basect',baseMinor,12],['basect',baseMid,11]]){if(!ly)continue;const g=layerOf(k),want=z>=min;if(want&&!g.hasLayer(ly))g.addLayer(ly);if(!want&&g.hasLayer(ly))g.removeLayer(ly)}}
 function togglePts(){toggleMinor();if(!ctPtsLayer)return;const g=layerOf('mycontour'),want=map.getZoom()>=16;if(want&&!g.hasLayer(ctPtsLayer))g.addLayer(ctPtsLayer);if(!want&&g.hasLayer(ctPtsLayer))g.removeLayer(ctPtsLayer)}
 function placeLabels(){
-  if(!map)return;if(ctLabelLayer)ctLabelLayer.clearLayers();if(baseLabelLayer)baseLabelLayer.clearLayers();if(!S.ct.lbl||map.getZoom()<13)return;
+  if(!map)return;if(ctLabelLayer)ctLabelLayer.clearLayers();if(baseLabelLayer)baseLabelLayer.clearLayers();if(msContLabels)msContLabels.clearLayers();if(!S.ct.lbl||map.getZoom()<13)return;
   const z=map.getZoom(),view=map.getBounds().pad(.3),W=34,H=16,boxes=[];let n=0;const iv=+S.ct.iv||1,srcs=[];
-  if(ctRes&&ctLabelLayer&&S.over.mycontour)srcs.push([ctRes.lines,ctLabelLayer]);if(baseLines.length&&baseLabelLayer&&S.over.basect)srcs.push([baseLines,baseLabelLayer]);
-  for(const [src,lyr] of srcs){const order=src.filter(l=>lvClass(l.lv)>0||iv>=5).sort((a,b)=>(lvClass(b.lv)-lvClass(a.lv))||(b.len-a.len));
+  if(ctRes&&ctLabelLayer&&S.over.mycontour)srcs.push([ctRes.lines,ctLabelLayer]);if(msContLines.length&&msContLabels&&S.msil.key&&S.msil.on.dcont)srcs.unshift([msContLines,msContLabels,'ms']);if(baseLines.length&&baseLabelLayer&&S.over.basect)srcs.push([baseLines,baseLabelLayer]);
+  for(const [src,lyr,kind] of srcs){const order=src.filter(l=>kind==='ms'||lvClass(l.lv)>0||iv>=5).sort((a,b)=>(lvClass(b.lv)-lvClass(a.lv))||(b.len-a.len));
   for(const ln of order){if(n>=350)break;
     let inView=false;for(const p of ln.pts)if(view.contains(p)){inView=true;break}if(!inView)continue;
     const pp=ln.pts.map(p=>map.project(p,z)),cum=[0];for(let i=1;i<pp.length;i++)cum.push(cum[i-1]+pp[i].distanceTo(pp[i-1]));
@@ -1184,14 +1185,14 @@ function placeLabels(){
     const k=Math.max(1,Math.floor(tot/320)),cands=tot>500?[...Array(k)].map((_,i)=>(i+.5)*tot/k):[tot/2,tot/3,2*tot/3];
     for(const at of cands){let i=1;while(i<cum.length-1&&cum[i]<at)i++;const f=(at-cum[i-1])/((cum[i]-cum[i-1])||1),x=pp[i-1].x+(pp[i].x-pp[i-1].x)*f,y=pp[i-1].y+(pp[i].y-pp[i-1].y)*f;
       if(boxes.some(b=>Math.abs(b[0]-x)<W&&Math.abs(b[1]-y)<H))continue;if(lyr===baseLabelLayer&&!onSea(x,y,z))continue;const ll=map.unproject([x,y],z);if(!view.contains(ll))continue;
-      boxes.push([x,y]);L.marker(ll,{icon:L.divIcon({className:'ctlbl'+(lvClass(ln.lv)===2?' c10':''),html:fmtDepth(ln.lv),iconSize:[36,16],iconAnchor:[18,7]}),interactive:false,keyboard:false}).addTo(lyr);n++}}}}
+      boxes.push([x,y]);L.marker(ll,{icon:L.divIcon({className:'ctlbl'+(kind==='ms'?' msc':lvClass(ln.lv)===2?' c10':''),html:fmtDepth(ln.lv),iconSize:[36,16],iconAnchor:[18,7]}),interactive:false,keyboard:false}).addTo(lyr);n++}}}}
 const rebuildSoon=debounce(()=>rebuildContours(),500);
 const _plSoon=debounce(placeLabels,120);function placeLabelsSoon(){_plSoon()}
 function fmtSpan(z){let lo=Infinity,hi=-Infinity;for(const t of z.t)if(t!=null){if(t<lo)lo=t;if(t>hi)hi=t}if(lo===Infinity)return '日時なし';const f=t=>{const x=new Date(t);return `${x.getFullYear()}/${x.getMonth()+1}/${x.getDate()}`};return f(lo)===f(hi)?f(lo):`${f(lo)}〜${f(hi)}`}
 function renderCtSets(){
   const el=$('#ctSets');if(!soundSets.length){el.innerHTML='<p class="note" style="margin:0">まだありません。魚探データを読み込むか、測深点を手で打ってください。</p>';return}
   el.innerHTML=soundSets.map(z=>`<div class="opt"><label><input type="checkbox" data-sset="${esc(z.id)}" ${z.on!==false?'checked':''}><span><b>${esc(z.name)}</b><small>${(z.n||0).toLocaleString()}点・${z.grid?'500mメッシュの海底地形（JODC J-EGG500）'+(baseActive()?'。「沖の等深線」がオンの間は使いません':''):`${esc(fmtSpan(z))}・${z.tide?`潮位補正済み ${z.tideN||0}点`:'潮位補正なし'}`}</small></span></label><div class="row" style="margin-left:32px"><button class="btn sm" type="button" data-sdel="${esc(z.id)}">削除</button></div></div>`).join('')}
-function fillCtForm(){$('#ct_sm').value=String(S.ct.sm??2);$('#ct_iv').value=String(S.ct.iv);$('#ct_me').value=String(S.ct.me);$('#ct_off').value=S.ct.off||'';for(const k of ['tide','lbl','pts','use','reef','tint','chart'])$('#ct_'+k).checked=!!S.ct[k];$('#ct_rt').value=String(S.ct.rt??1.5)}
+function fillCtForm(){$('#ct_sm').value=String(S.ct.sm??2);$('#ct_iv').value=String(S.ct.iv);$('#ct_me').value=String(S.ct.me);$('#ct_off').value=S.ct.off||'';for(const k of ['tide','lbl','pts','use','reef','tint2','chart'])$('#ct_'+k).checked=!!S.ct[k];$('#ct_rt').value=String(S.ct.rt??1.5)}
 function openCt(){renderCtSets();fillCtForm();openSheet('#sh-ct');rebuildContours()}
 $('#openCt').addEventListener('click',openCt);
 $('#sh-ct').addEventListener('change',async e=>{const t=e.target;
@@ -1298,7 +1299,8 @@ const MSL=[
   {k:'wreck',id:'wreck',minZ:10,name:'沈船',desc:'沈んだ船の位置。ズーム10以上'},
   {k:'teichi',id:'fixed_gear_fishery_right',minZ:10,name:'定置網の区域（定置漁業権）',desc:'定置網が免許されている区域。網が入っている正確な位置とは限りません。ズーム10以上'},
   {k:'island',id:'island_name',minZ:11,name:'島の名前',desc:'ズーム11以上'},
-  {k:'feat',id:'undersea_feature_name',minZ:8,name:'海底地形の名前（堆・海丘など）',desc:'ズーム8以上'}];
+  {k:'feat',id:'undersea_feature_name',minZ:8,name:'海底地形の名前（堆・海丘など）',desc:'ズーム8以上'},
+  {k:'dcont',id:'depth_contour',minZ:9,name:'海図の等深線（20m・50m・100mなど）',desc:'海図にある等深線。岸近くの20mの線も出ます（紫の線）。ズーム9以上'}];
 const MS={defs:new Map(),groups:{},loaded:{},mode:null,stat:'',attr:false,seq:0};
 const MS_BASE='https://api.msil.go.jp/arcgis/rest/services/FeatureService/v3/';
 const msUrl=(path,params)=>MS_BASE+path+'?'+new URLSearchParams(Object.assign({},params,{'subscription-key':S.msil.key}));
@@ -1336,8 +1338,13 @@ function msPopup(l,ly,a){const rows=Object.entries(a).filter(([k,v])=>v!=null&&v
   return `<b>${esc(l.name.replace(/（.*$/,''))}${ly.name&&!/^[\x00-\x7f]+$/.test(ly.name)?`：${esc(ly.name)}`:''}</b>${rows?`<table>${rows}</table>`:''}<div style="font-size:11px;color:#55656d;margin-top:4px">出典：海しる（海上保安庁）</div>`}
 function ringsToPolys(rings){const area=r=>{let s=0;for(let i=0,j=r.length-1;i<r.length;j=i++)s+=(r[j][0]-r[i][0])*(r[j][1]+r[i][1]);return s};const out=[];
   for(const r of rings){const ll=r.map(p=>[p[1],p[0]]);if(area(r)>=0||!out.length)out.push([ll]);else out[out.length-1].push(ll)}return out}
+/* 海図の等深線の水深（属性名は資料によって違うので、それらしいものを探す） */
+let msRenderer=null,msContLines=[],msContLabels=null;
+function msDepth(a,lyName){for(const k of Object.keys(a)){if(/^(valdco|drval1|depth|dep|水深|等深線|value)$/i.test(k)){const v=parseFloat(a[k]);if(isFinite(v))return Math.abs(v)}}
+  const m=String(lyName||'').match(/(\d+(?:\.\d+)?)\s*m/i);if(m)return +m[1];
+  for(const [k,v] of Object.entries(a)){if(/objectid|fid|id$|shape|len|area|scamin|scamax|rcid|code/i.test(k))continue;const x=parseFloat(v);if(isFinite(x)&&x>=1&&x<=11000&&String(v).trim()!=='')return Math.abs(x)}return null}
 function msRender(l,out){
-  const g=MS.groups[l.k];g.clearLayers();
+  const g=MS.groups[l.k];g.clearLayers();if(l.k==='dcont'){msContLines=[];msContLabels=L.layerGroup().addTo(g)}
   for(const {ly,f} of out){const a=f.attributes||{},geo=f.geometry;if(!geo)continue;const nm=msName(a);let lyr=null;
     if(geo.x!=null){const ll=[geo.y,geo.x];
       if(l.k==='seabed'){const st=seabedStyle(ly.name,a);lyr=L.marker(ll,{icon:L.divIcon({className:'sbm',html:`<span style="color:${st.c}">${esc(st.s)}</span>`,iconSize:[28,16],iconAnchor:[14,8]}),title:`${ly.name}（${st.s}）`})}
@@ -1347,8 +1354,12 @@ function msRender(l,out){
       else lyr=L.circleMarker(ll,{radius:6,color:'#e07b00',weight:2,fillOpacity:.3})}
     else if(geo.rings){const t=l.k==='teichi',col=t?'#e07b00':seabedStyle(ly.name,a).c;
       lyr=L.layerGroup(ringsToPolys(geo.rings).map(pg=>{const p=L.polygon(pg,{color:col,weight:2,dashArray:t?'6 4':null,fillColor:col,fillOpacity:t?.14:.25});if(nm)p.bindTooltip(esc(nm),{sticky:true});p.bindPopup(()=>msPopup(l,ly,a));return p}))}
+    else if(geo.paths&&l.k==='dcont'){const lv=msDepth(a,ly.name),pts=geo.paths.map(r=>r.map(p=>[p[1],p[0]]));
+      lyr=L.polyline(pts,{renderer:msRenderer||(msRenderer=L.canvas({padding:.4})),color:document.body.classList.contains('dim')?'#d8b4fe':'#6b21a8',weight:2,opacity:.9});
+      if(lv!=null)for(const q of pts){let len=0;for(let i=1;i<q.length;i++)len+=map.distance(q[i-1],q[i]);msContLines.push({lv,pts:q,len})}}
     else if(geo.paths)lyr=L.polyline(geo.paths.map(r=>r.map(p=>[p[1],p[0]])),{color:'#7a4a2a',weight:2});
-    if(!lyr)continue;if(lyr.bindPopup&&!geo.rings)lyr.bindPopup(()=>msPopup(l,ly,a));lyr.addTo(g)}}
+    if(!lyr)continue;if(lyr.bindPopup&&!geo.rings)lyr.bindPopup(()=>msPopup(l,ly,a));lyr.addTo(g)}
+  if(l.k==='dcont')placeLabels()}
 async function msRefresh(force){
   if(!map||!S.msil.key)return;const z=map.getZoom(),view=map.getBounds(),seq=++MS.seq,msgs=[];
   for(const l of MSL){
