@@ -97,6 +97,10 @@ nav#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
 .pt em{position:absolute;left:0;top:0;width:22px;line-height:22px;text-align:center;font:italic 700 10px/22px Georgia,"Times New Roman",serif;color:#fff;text-shadow:0 0 2px rgba(0,0,0,.9),0 0 1px #000;pointer-events:none}
 .sblegend{font-size:12px;line-height:1.7}.sblegend b{font:italic 700 13px Georgia,"Times New Roman",serif;margin-right:2px}
 .msym svg{display:block}
+.msgrp{font-size:12px;font-weight:700;color:var(--muted,#55656d);margin:12px 0 2px;padding-left:2px;border-left:3px solid #1f6f9f;padding-left:6px}
+.mspt span{display:block;transform:translate(-50%,-50%);white-space:nowrap;font:700 11px/1 system-ui,sans-serif;padding:3px 5px;border-radius:9px;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.45);border:1.5px solid #fff}
+.mslight span{display:block;transform:translate(-50%,-50%);font-size:17px;line-height:1;color:#c026d3;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.dim .mslight span{text-shadow:0 0 3px #000,0 0 3px #000}
 .msname span,.msfeat span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;font-size:13px;color:#13242e;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;pointer-events:auto}
 .msfeat span{font-style:italic;font-weight:600;color:#1f4e79;font-size:12px}
 .dim .msname span,.dim .msfeat span{color:#f2f7fa;text-shadow:0 0 3px #000,0 0 3px #000}
@@ -523,7 +527,7 @@ const Store={db:null,mem:{recs:new Map(),photos:new Map(),sound:new Map(),kv:new
   setKV(k,v){return this.put('kv',{k,v})}};
 
 /* ---------- 状態 ---------- */
-const DEF={view:{lat:34.07,lng:136.235,z:12},home:null,base:'std',over:{depth:false,seamark:true,ccm:false,basect:true,mycontour:true,names:false},op:{depth:.55,ccm:.85,seamark:1,basect:.95,mycontour:.95,names:.5},custom:[],theme:'auto',hint:true,ct:{iv:1,me:150,off:0,sm:2,tide:true,lbl:true,pts:false,use:true,reef:true,rt:1.5,tint2:false,chart:true},ptR:300,msil:{key:'',on:{dcont:true,seabed:true,obstr:true,wreck:true,teichi:true,island:true,feat:true}}};
+const DEF={view:{lat:34.07,lng:136.235,z:12},home:null,base:'std',over:{depth:false,seamark:true,ccm:false,basect:true,mycontour:true,names:false},op:{depth:.55,ccm:.85,seamark:1,basect:.95,mycontour:.95,names:.5},custom:[],theme:'auto',hint:true,ct:{iv:1,me:150,off:0,sm:2,tide:true,lbl:true,pts:false,use:true,reef:true,rt:1.5,tint2:false,chart:true},ptR:300,msil:{key:'',on:{light:true,fport:true,dcont:true,seabed:true,obstr:true,wreck:true,teichi:true,island:true,feat:true}}};
 let S=JSON.parse(JSON.stringify(DEF));
 let recs=[];
 const F={kind:'all',sp:'',per:'all'};
@@ -800,7 +804,7 @@ async function openDetail(id){
 
 /* ---------- レイヤーシート ---------- */
 function renderLayerSheet(){
-  const k=!!S.msil.key;$('#msList').innerHTML=MSL.map(l=>`<div class="opt"><label><input type="checkbox" data-ms="${l.k}" ${S.msil.on[l.k]?'checked':''} ${k?'':'disabled'}><span><b>${l.name}</b><small>${l.desc}</small></span></label></div>`).join('')+(k?'':'<p class="note">「設定」で海しるAPIのキーを入れると使えるようになります。</p>');
+  const k=!!S.msil.key;let pg='';$('#msList').innerHTML=MSL.map(l=>{const h=l.g!==pg?`<div class="msgrp">${l.g}</div>`:'';pg=l.g;return h+`<div class="opt"><label><input type="checkbox" data-ms="${l.k}" ${S.msil.on[l.k]?'checked':''} ${k?'':'disabled'}><span><b>${l.name}</b><small>${l.desc}</small></span></label></div>`}).join('')+(k?'':'<p class="note">「設定」で海しるAPIのキーを入れると使えるようになります。</p>');
   $('#msStat').textContent=k?MS.stat||'':'';
   $('#baseList').innerHTML=Object.entries(BASES).map(([k,b])=>`<div class="opt"><label><input type="radio" name="base" value="${k}" ${S.base===k?'checked':''}><span><b>${b.name}</b><small>${b.desc}</small></span></label></div>`).join('');
   $('#overList').innerHTML=Object.entries(OVERS).map(([k,o])=>`<div class="opt"><label><input type="checkbox" data-over="${k}" ${S.over[k]?'checked':''}><span><b>${o.name}</b><small>${o.desc}</small></span></label><input type="range" min="0.2" max="1" step="0.05" value="${S.op[k]??1}" data-op="${k}" aria-label="${o.name}の濃さ"></div>`).join('');
@@ -812,7 +816,7 @@ $('#sh-layers').addEventListener('input',e=>{const t=e.target;
   else if(t.dataset.op){S.op[t.dataset.op]=+t.value}
   else if(t.dataset.cust){const c=S.custom.find(x=>x.id===t.dataset.cust);if(c)c.on=t.checked}
   else if(t.dataset.cop){const c=S.custom.find(x=>x.id===t.dataset.cop);if(c)c.op=+t.value}
-  else if(t.dataset.ms){S.msil.on[t.dataset.ms]=t.checked;saveSettings();msApply();msRefresh(true);return}
+  else if(t.dataset.ms){S.msil.on[t.dataset.ms]=t.checked;MS.loaded[t.dataset.ms]=null;saveSettings();msApply();msRefresh();return}
   else return;applyLayers();saveSettings()});
 $('#sh-layers').addEventListener('click',async e=>{const b=e.target.closest('[data-cdel]');if(!b)return;const c=S.custom.find(x=>x.id===b.dataset.cdel);if(!c||!await ask(`レイヤー「${c.name}」を削除します。`,'削除する',true))return;S.custom=S.custom.filter(x=>x!==c);applyLayers();saveSettings();renderLayerSheet()});
 $('#cAdd').addEventListener('click',()=>{const name=$('#cName').value.trim()||'追加レイヤー',url=$('#cUrl').value.trim();
@@ -1294,13 +1298,26 @@ function reefPopup(rf){const el=document.createElement('div');
 
 /* ---------- 海しる（海上保安庁）API ---------- */
 const MSL=[
-  {k:'seabed',id:'seabed_nature',minZ:12,name:'底質（砂・泥・石・岩など／電子海図）',desc:'電子海図にある底質の記号。ズーム12以上で表示'},
-  {k:'obstr',id:'seabed_obstruction',minZ:11,name:'海底障害物',desc:'仕掛けや錨が掛かりやすい障害物。ズーム11以上'},
-  {k:'wreck',id:'wreck',minZ:10,name:'沈船',desc:'沈んだ船の位置。ズーム10以上'},
-  {k:'teichi',id:'fixed_gear_fishery_right',minZ:10,name:'定置網の区域（定置漁業権）',desc:'定置網が免許されている区域。網が入っている正確な位置とは限りません。ズーム10以上'},
-  {k:'island',id:'island_name',minZ:11,name:'島の名前',desc:'ズーム11以上'},
-  {k:'feat',id:'undersea_feature_name',minZ:8,name:'海底地形の名前（堆・海丘など）',desc:'ズーム8以上'},
-  {k:'dcont',id:'depth_contour',minZ:9,name:'海図の等深線（20m・50m・100mなど）',desc:'海図にある等深線。岸近くの20mの線も出ます（紫の線）。ズーム9以上'}];
+  {g:'海底・地形',k:'dcont',id:'depth_contour',minZ:9,name:'海図の等深線（20m・50m・100mなど）',desc:'海しるの等深線。岸近くの20mの線も出ます（紫の線）。ズーム9以上'},
+  {g:'海底・地形',k:'seabed',id:'seabed_nature',minZ:12,name:'底質（S・M・R など）',desc:'電子海図にある底質を英字の記号で表示。ズーム12以上'},
+  {g:'海底・地形',k:'obstr',id:'seabed_obstruction',minZ:11,name:'海底障害物（魚礁・沈錘など）',desc:'仕掛けや錨が掛かりやすい障害物。ズーム11以上'},
+  {g:'海底・地形',k:'wreck',id:'wreck',minZ:10,name:'沈船',desc:'沈んだ船の位置。ズーム10以上'},
+  {g:'海底・地形',k:'feat',id:'undersea_feature_name',minZ:8,name:'海底地形の名前（堆・海丘など）',desc:'ズーム8以上'},
+  {g:'漁業権',k:'teichi',id:'fixed_gear_fishery_right',minZ:10,name:'定置漁業権（定置網）',desc:'定置網が免許されている区域（オレンジ）。網の正確な位置とは限りません。ズーム10以上'},
+  {g:'漁業権',k:'kyodo',id:'common_fishery_right',minZ:9,name:'共同漁業権',desc:'磯の採貝・採藻などの共同漁業権の区域（青い点線）。ズーム9以上'},
+  {g:'漁業権',k:'kukaku',id:'demarcated_fishery_right',minZ:10,name:'区画漁業権（養殖いかだ等）',desc:'養殖などの区域（緑の点線）。ズーム10以上'},
+  {g:'港・航路標識',k:'light',id:'light',minZ:10,name:'灯台・灯浮標などの灯',desc:'灯台表に載っている航路標識。ズーム10以上'},
+  {g:'港・航路標識',k:'fport',id:'fishing_port',minZ:9,name:'漁港',desc:'漁港の位置。ズーム9以上'},
+  {g:'港・航路標識',k:'fparea',id:'fishing_port_area',minZ:11,name:'漁港区域',desc:'漁港の区域（水色の線）。ズーム11以上'},
+  {g:'港・航路標識',k:'port',id:'port_and_harbour_act_port',minZ:9,name:'港湾',desc:'港湾法の港の位置。ズーム9以上'},
+  {g:'港・航路標識',k:'portarea',id:'port_regulation_act_port_area',minZ:10,name:'港則法の港の区域',desc:'港則法が適用される港の区域（灰色の線）。ズーム10以上'},
+  {g:'港・航路標識',k:'anchor',id:'designated_anchor_berth',minZ:10,name:'指定錨地',desc:'港長が指定した錨地（紫の点線）。ズーム10以上'},
+  {g:'港・航路標識',k:'cgo',id:'coast_guard_office',minZ:8,name:'海上保安部・署',desc:'海上保安庁の事務所。ズーム8以上'},
+  {g:'海岸',k:'esi',id:'esi_coastline_type',minZ:11,name:'海岸の種類（岩・砂浜・人工海岸など）',desc:'海岸線を種類ごとに色分け（茶＝岩、黄＝砂浜、灰＝人工）。ズーム11以上'},
+  {g:'海岸',k:'access',id:'coastal_access_road',minZ:12,name:'海岸へ下りる道',desc:'海岸に出入りできる道（茶色の点線）。ズーム12以上'},
+  {g:'名前・その他',k:'island',id:'island_name',minZ:11,name:'島の名前',desc:'ズーム11以上'},
+  {g:'名前・その他',k:'cable',id:'submarine_cable',minZ:9,name:'海底ケーブル',desc:'錨・仕掛けに注意（赤紫の点線）。ズーム9以上'},
+  {g:'名前・その他',k:'install',id:'offshore_installation',minZ:9,name:'海上構造物',desc:'電子海図にある海上の構造物。ズーム9以上'}];
 const MS={defs:new Map(),groups:{},loaded:{},mode:null,stat:'',attr:false,seq:0};
 const MS_BASE='https://api.msil.go.jp/arcgis/rest/services/FeatureService/v3/';
 const msUrl=(path,params)=>MS_BASE+path+'?'+new URLSearchParams(Object.assign({},params,{'subscription-key':S.msil.key}));
@@ -1335,9 +1352,17 @@ const WRECK_SVG='<svg width="26" height="16" viewBox="0 0 26 16"><rect x="0" y="
 const MS_KEYS={objnam:'名称',nobjnm:'名称',name:'名称',valsou:'水深（m）',catwrk:'沈船の種類',catobs:'障害物の種類',watlev:'水面との関係',natsur:'底質',natqua:'底質の性状',expsou:'水深の扱い',quasou:'水深の確かさ',sordat:'調査日',inform:'情報',ninfom:'情報',verlen:'長さ'};
 function msPopup(l,ly,a){const rows=Object.entries(a).filter(([k,v])=>v!=null&&v!==''&&!/^(objectid|fid|globalid|shape)/i.test(k)).slice(0,14)
   .map(([k,v])=>`<tr><td>${esc(MS_KEYS[k.toLowerCase()]||k)}</td><td>${esc(/date|日/i.test(k)&&typeof v==='number'&&v>1e11?new Date(v).toLocaleDateString('ja-JP'):v)}</td></tr>`).join('');
-  return `<b>${esc(l.name.replace(/（.*$/,''))}${ly.name&&!/^[\x00-\x7f]+$/.test(ly.name)?`：${esc(ly.name)}`:''}</b>${rows?`<table>${rows}</table>`:''}<div style="font-size:11px;color:#55656d;margin-top:4px">出典：海しる（海上保安庁）</div>`}
+  return `<b>${esc(l.name.replace(/（.*$/,''))}${ly.name&&!/^[\x00-\x7f]+$/.test(ly.name)?`：${esc(ly.name)}`:''}</b>${rows?`<table>${rows}</table>`:''}<div style="font-size:11px;color:#55656d;margin-top:4px">出典：海しる（${l.g==='漁業権'?'水産庁・都道府県の公示資料。区域は概略です':'海上保安庁'}）</div>`}
 function ringsToPolys(rings){const area=r=>{let s=0;for(let i=0,j=r.length-1;i<r.length;j=i++)s+=(r[j][0]-r[i][0])*(r[j][1]+r[i][1]);return s};const out=[];
   for(const r of rings){const ll=r.map(p=>[p[1],p[0]]);if(area(r)>=0||!out.length)out.push([ll]);else out[out.length-1].push(ll)}return out}
+/* 海しるの各レイヤーの見た目 */
+const MS_PT={fport:{t:'漁港',c:'#0e7490',n:1},port:{t:'港',c:'#1e3a8a',n:1},cgo:{t:'海保',c:'#0b3d91',n:1},install:{t:'構造物',c:'#475569'}};
+const MS_POLY={kyodo:{c:'#2563eb',w:1.6,d:'4 4',f:.04},kukaku:{c:'#16a34a',w:1.8,d:'5 4',f:.12},fparea:{c:'#0891b2',w:1.6,d:null,f:.05},portarea:{c:'#64748b',w:1.6,d:'8 5',f:.03},anchor:{c:'#7e22ce',w:1.8,d:'2 4',f:.08}};
+const MS_LINE={cable:{c:'#c026d3',w:2,d:'7 5'},access:{c:'#92400e',w:2.2,d:'3 4'}};
+function esiStyle(a){const v=Object.values(a).filter(x=>typeof x==='string').join(' ');
+  const t=(v.match(/[^\s]*(岩|砂|礫|人工|護岸|消波|干潟|湿地|泥)[^\s]*/)||[''])[0];
+  const c=/岩/.test(v)?'#7a3412':/砂/.test(v)?'#d4a017':/礫/.test(v)?'#6b7280':/人工|護岸|消波|コンクリート/.test(v)?'#94a3b8':/干潟|湿地|泥/.test(v)?'#2f7a3a':'#0ea5e9';
+  return {c,w:4,t:t||'海岸'}}
 /* 海図の等深線の水深（属性名は資料によって違うので、それらしいものを探す） */
 let msRenderer=null,msContLines=[],msContLabels=null;
 function msDepth(a,lyName){for(const k of Object.keys(a)){if(/^(valdco|drval1|depth|dep|水深|等深線|value)$/i.test(k)){const v=parseFloat(a[k]);if(isFinite(v))return Math.abs(v)}}
@@ -1351,30 +1376,34 @@ function msRender(l,out){
       else if(l.k==='obstr')lyr=L.marker(ll,{icon:L.divIcon({className:'msym',html:OBS_SVG,iconSize:[22,22],iconAnchor:[11,11]}),title:'海底障害物'});
       else if(l.k==='wreck')lyr=L.marker(ll,{icon:L.divIcon({className:'msym',html:WRECK_SVG,iconSize:[26,16],iconAnchor:[13,8]}),title:'沈船'});
       else if(l.k==='island'||l.k==='feat'){if(!nm)continue;lyr=L.marker(ll,{icon:L.divIcon({className:l.k==='island'?'msname':'msfeat',html:`<span>${esc(nm)}</span>`,iconSize:[0,0]}),keyboard:false})}
+      else if(l.k==='light')lyr=L.marker(ll,{icon:L.divIcon({className:'mslight',html:'<span>✸</span>',iconSize:[0,0]}),title:nm||'灯'});
+      else if(MS_PT[l.k]){const st=MS_PT[l.k];lyr=L.marker(ll,{icon:L.divIcon({className:'mspt',html:`<span style="background:${st.c}">${esc(st.t)}${nm&&st.n?' '+esc(nm):''}</span>`,iconSize:[0,0]}),title:nm||st.t})}
       else lyr=L.circleMarker(ll,{radius:6,color:'#e07b00',weight:2,fillOpacity:.3})}
-    else if(geo.rings){const t=l.k==='teichi',col=t?'#e07b00':seabedStyle(ly.name,a).c;
-      lyr=L.layerGroup(ringsToPolys(geo.rings).map(pg=>{const p=L.polygon(pg,{color:col,weight:2,dashArray:t?'6 4':null,fillColor:col,fillOpacity:t?.14:.25});if(nm)p.bindTooltip(esc(nm),{sticky:true});p.bindPopup(()=>msPopup(l,ly,a));return p}))}
+    else if(geo.rings){const ps=MS_POLY[l.k],t=l.k==='teichi',col=ps?ps.c:t?'#e07b00':seabedStyle(ly.name,a).c;
+      lyr=L.layerGroup(ringsToPolys(geo.rings).map(pg=>{const p=L.polygon(pg,{color:col,weight:ps?ps.w:2,dashArray:ps?ps.d:t?'6 4':null,fillColor:col,fillOpacity:ps?ps.f:t?.14:.25});if(nm)p.bindTooltip(esc(nm),{sticky:true});p.bindPopup(()=>msPopup(l,ly,a));return p}))}
     else if(geo.paths&&l.k==='dcont'){const lv=msDepth(a,ly.name),pts=geo.paths.map(r=>r.map(p=>[p[1],p[0]]));
       lyr=L.polyline(pts,{renderer:msRenderer||(msRenderer=L.canvas({padding:.4})),color:document.body.classList.contains('dim')?'#d8b4fe':'#6b21a8',weight:2,opacity:.9});
       if(lv!=null)for(const q of pts){let len=0;for(let i=1;i<q.length;i++)len+=map.distance(q[i-1],q[i]);msContLines.push({lv,pts:q,len})}}
-    else if(geo.paths)lyr=L.polyline(geo.paths.map(r=>r.map(p=>[p[1],p[0]])),{color:'#7a4a2a',weight:2});
+    else if(geo.paths){const st=l.k==='esi'?esiStyle(a):MS_LINE[l.k]||{c:'#7a4a2a',w:2};lyr=L.polyline(geo.paths.map(r=>r.map(p=>[p[1],p[0]])),{renderer:msRenderer||(msRenderer=L.canvas({padding:.4})),color:st.c,weight:st.w,dashArray:st.d||null,opacity:.9});if(st.t)lyr.bindTooltip(esc(st.t),{sticky:true})}
     if(!lyr)continue;if(lyr.bindPopup&&!geo.rings)lyr.bindPopup(()=>msPopup(l,ly,a));lyr.addTo(g)}
   if(l.k==='dcont')placeLabels()}
 async function msRefresh(force){
-  if(!map||!S.msil.key)return;const z=map.getZoom(),view=map.getBounds(),seq=++MS.seq,msgs=[];
-  for(const l of MSL){
-    if(!S.msil.on[l.k])continue;
-    if(z<l.minZ){MS.groups[l.k]&&MS.groups[l.k].clearLayers();MS.loaded[l.k]=null;msgs.push(`${l.name.replace(/（.*$/,'')}：ズーム${l.minZ}以上で表示`);continue}
-    const ld=MS.loaded[l.k];if(!force&&ld&&ld.b.contains(view)&&Math.abs(ld.z-z)<=2){msgs.push(ld.msg);continue}
+  if(!map||!S.msil.key)return;const z=map.getZoom(),view=map.getBounds(),seq=++MS.seq,msgs=[],todo=MSL.filter(l=>S.msil.on[l.k]);let stop=false;
+  const one=async(l,i)=>{
+    if(z<l.minZ){MS.groups[l.k]&&MS.groups[l.k].clearLayers();MS.loaded[l.k]=null;msgs[i]=`${l.name.replace(/（.*$/,'')}：ズーム${l.minZ}以上で表示`;return}
+    const ld=MS.loaded[l.k];if(!force&&ld&&ld.b.contains(view)&&Math.abs(ld.z-z)<=2){msgs[i]=ld.msg;return}
     try{
       const def=await msDef(l.id),b=view.pad(.35),px=360/(256*2**z),out=[];let more=false;
       for(const ly of def.layers){
         const j=await msGet(msUrl(`${l.id}/FeatureServer/${ly.id}/query`,{where:'1=1',geometry:[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(v=>v.toFixed(5)).join(','),geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:'*',returnGeometry:'true',outSR:'4326',maxAllowableOffset:String(+(px*.8).toPrecision(2)),resultRecordCount:'1000',f:'json'}));
         if(j.exceededTransferLimit)more=true;for(const f of j.features||[])out.push({ly,f})}
-      if(seq!==MS.seq)return;msRender(l,out);
-      const msg=`${l.name.replace(/（.*$/,'')}：${out.length}件${more?'（多すぎるため一部。拡大してください）':''}`;MS.loaded[l.k]={b,z,msg};msgs.push(msg)
-    }catch(e){msgs.push(`${l.name.replace(/（.*$/,'')}：${e.message}`);if(e.auth){MS.stat=msgs.join(' ／ ');renderMsStat();toast('海しる：'+e.message,6000);return}}}
-  if(seq!==MS.seq)return;MS.stat=msgs.join(' ／ ');renderMsStat()}
+      if(seq!==MS.seq||stop)return;msRender(l,out);
+      const msg=`${l.name.replace(/（.*$/,'')}：${out.length}件${more?'（多すぎるため一部。拡大してください）':''}`;MS.loaded[l.k]={b,z,msg};msgs[i]=msg
+    }catch(e){msgs[i]=`${l.name.replace(/（.*$/,'')}：${e.message}`;if(e.auth&&!stop){stop=true;toast('海しる：'+e.message,6000)}}};
+  /* 4つずつ並行して取りに行く */
+  let next=0;const worker=async()=>{while(!stop&&next<todo.length&&seq===MS.seq){const i=next++;await one(todo[i],i)}};
+  await Promise.all([worker(),worker(),worker(),worker()]);
+  if(seq!==MS.seq)return;MS.stat=msgs.filter(Boolean).join(' ／ ');renderMsStat()}
 const msRefreshSoon=debounce(()=>msRefresh(),450);
 function renderMsStat(){const el=$('#msStat');if(el&&S.msil.key)el.textContent=MS.stat}
 function msInfoText(){$('#msInfo').textContent=S.msil.key?`キー設定済み。${MS.mode?`接続方式：${MS.mode==='fetch'?'通常':'JSONP'}`:''}`:'キーは未設定です。'}
