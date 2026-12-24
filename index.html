@@ -63,13 +63,31 @@ nav#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
 .maperr{position:absolute;z-index:1001;font-size:14px;line-height:1.6;inset:auto 16px 40% 16px;background:var(--panel);padding:16px;border-radius:12px;border:1px solid var(--line)}
 #cross{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;pointer-events:none;z-index:900}
 #cross svg{width:100%;height:100%}
-#filters,#mbar,#dbar{position:absolute;left:10px;right:66px;top:10px;z-index:1000;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+#filters,#mbar,#dbar,#obar{position:absolute;left:10px;right:66px;top:10px;z-index:1000;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 #filters select{height:40px;border-radius:999px;border:1px solid var(--line);background:var(--panel);padding:0 10px;font-size:16px;box-shadow:0 1px 4px rgba(0,0,0,.18);flex:none;max-width:46vw}
-#mbar,#dbar{display:none;flex-wrap:wrap;align-items:center;background:var(--panel);border-radius:12px;padding:8px 10px;box-shadow:0 2px 8px rgba(0,0,0,.25);right:66px;overflow:visible}
-#mbar.on,#dbar.on{display:flex}
-#mbar b,#dbar b{font-size:18px;color:var(--mag);margin-right:auto}
-#mbar small,#dbar small{display:block;color:var(--mute);font-size:12px;width:100%}
+#mbar,#dbar,#obar{display:none;flex-wrap:wrap;align-items:center;background:var(--panel);border-radius:12px;padding:8px 10px;box-shadow:0 2px 8px rgba(0,0,0,.25);right:66px;overflow:visible}
+#mbar.on,#dbar.on,#obar.on{display:flex}
+#mbar b,#dbar b,#obar b{font-size:18px;color:var(--mag);margin-right:auto}
+#mbar small,#dbar small,#obar small{display:block;color:var(--mute);font-size:12px;width:100%}
 #dbar input{width:6.2em;min-height:40px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:var(--ink)}
+#dbar select{min-height:40px;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:0 6px;background:var(--bg);color:var(--ink)}
+/* 自分の海図・地図の写真 */
+.leaflet-photo-pane img.ovimg{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none!important;max-height:none!important;pointer-events:none;user-select:none;-webkit-user-select:none}
+.dim .leaflet-photo-pane{filter:brightness(.72)}
+#obLLrow{display:none;width:100%;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:15px}
+#obLLrow.on{display:flex}
+#obLLrow input{width:3.6em;min-height:40px;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:0 6px;background:var(--bg);color:var(--ink)}
+#obLLrow input.m{width:5.2em}
+#ovAlign{position:fixed;inset:0;z-index:2500;display:none;flex-direction:column;background:#20272b}
+#ovAlign.on{display:flex}
+#ovAlign .ohd{background:var(--panel);color:var(--ink);padding:max(10px,env(safe-area-inset-top)) 12px 10px;box-shadow:0 2px 8px rgba(0,0,0,.3);z-index:2}
+#ovAlign .ohd b{display:block;font-size:16px;margin-bottom:6px;color:var(--mag)}
+#ovAlign .ohd small{display:block;color:var(--mute);font-size:12px;margin-top:6px;line-height:1.5}
+#ovWrap{position:relative;flex:1}
+#ovMap{position:absolute;inset:0;background:#2b3338}
+#ovWrap .xcross{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;pointer-events:none;z-index:900}
+.ovnum span{display:block;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:#2563eb;color:#fff;font:700 12px/22px system-ui,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+
 .fabs{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:8px;z-index:1000}
 .fab{width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.25);display:grid;place-items:center;padding:0}
 .fab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -121,7 +139,10 @@ nav#tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1
   <div id="cross" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="7" fill="none" stroke="#fff" stroke-width="4"/><circle cx="18" cy="18" r="7" fill="none" stroke="#d6127e" stroke-width="2"/><path d="M18 0v9M18 27v9M0 18h9M27 18h9" stroke="#fff" stroke-width="4"/><path d="M18 1v8M18 27v8M1 18h8M27 18h8" stroke="#d6127e" stroke-width="2"/></svg></div>
   <div id="filters"></div>
   <div id="mbar" role="status"><b id="mDist">0 m</b><button class="btn sm" id="mUndo" type="button">戻す</button><button class="btn sm" id="mClear" type="button">消す</button><button class="btn sm pri" id="mEnd" type="button">終了</button><small id="mInfo">地図をタップして点を置くと、距離と方位を測れます</small></div>
-  <div id="dbar" role="group" aria-label="測深点を打つ"><b>測深点</b><input id="dVal" type="number" inputmode="decimal" min="0" step="0.1" placeholder="水深 m" aria-label="水深（m）"><button class="btn sm" id="dCenter" type="button">十字に追加</button><button class="btn sm" id="dGps" type="button">現在地に追加</button><button class="btn sm pri" id="dEnd" type="button">終了</button><small>魚探の表示を入れて追加。地図をタップした場所にも追加できます</small></div>
+  <div id="dbar" role="group" aria-label="測深点を打つ"><b>測深点</b><select id="dKind" aria-label="水深の種類"><option value="manual">魚探・実測</option><option value="chart">海図の数字</option></select><input id="dVal" type="number" inputmode="decimal" min="0" step="0.1" placeholder="水深 m" aria-label="水深（m）"><button class="btn sm" id="dCenter" type="button">十字に追加</button><button class="btn sm" id="dGps" type="button">現在地に追加</button><button class="btn sm pri" id="dEnd" type="button">終了</button><small id="dHelp">魚探の表示を入れて追加。地図をタップした場所にも追加できます</small></div>
+  <div id="obar" role="group" aria-label="写真の位置合わせ"><b id="obTitle">地図で同じ場所</b><button class="btn sm pri" id="obOk" type="button">決定</button><button class="btn sm" id="obLL" type="button">緯度経度で</button><button class="btn sm" id="obBack" type="button">戻る</button>
+    <div id="obLLrow"><span>北緯</span><input id="obLatD" inputmode="numeric" aria-label="緯度（度）">°<input id="obLatM" class="m" inputmode="decimal" aria-label="緯度（分）" placeholder="分">′<span style="margin-left:6px">東経</span><input id="obLngD" inputmode="numeric" aria-label="経度（度）">°<input id="obLngM" class="m" inputmode="decimal" aria-label="経度（分）" placeholder="分">′<button class="btn sm pri" id="obLLok" type="button">この緯度経度で決定</button></div>
+    <small id="obInfo">写真で選んだ目印と同じ場所に、地図の十字を合わせて「決定」</small></div>
   <div class="fabs">
     <button class="fab" id="bLayers" type="button" aria-label="地図レイヤー" title="地図レイヤー"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5" opacity=".55"/></svg></button>
     <button class="fab" id="bGps" type="button" aria-label="現在地" title="現在地"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg></button>
@@ -392,6 +413,10 @@ dl.kv dd{margin:0;overflow-wrap:anywhere}
 
     <button class="btn ink" type="button" id="openCt" style="width:100%;margin-top:12px">魚探データから細かい等深線をつくる</button>
     <p class="note">「沖の等深線」は、日本海洋データセンターの500mメッシュ水深データ（J-EGG500）から作った尾鷲・熊野灘の等深線です。もっと細かく見たい所は、魚探のログや自分で打った測深点から1m単位の等深線を描けます（自分のデータがある所は、そちらを優先して表示します）。</p>
+    <h3 style="margin-top:16px">自分の海図・地図の写真</h3>
+    <div id="ovList"></div>
+    <label class="btn ink" style="display:flex;justify-content:center;align-items:center;width:100%;margin-top:6px">写真を追加して地図に重ねる<input type="file" id="ovFile" accept="image/*" hidden></label>
+    <p class="note">紙の海図などを撮った写真を、地図にぴったり重ねられます。目印を3〜6点、写真と地図の両方で指定します。写真はこの端末の中だけに保存され、公開サイトやほかの人には送られません。重ねた海図の水深は「測深点」の「海図の数字」で打ち込むと、等深線に使えます。</p>
     <h3 style="margin-top:16px">自分で追加するレイヤー</h3>
     <div id="customList"></div>
     <div class="custom">
@@ -452,6 +477,12 @@ dl.kv dd{margin:0;overflow-wrap:anywhere}
 </div>
 
 <div class="scrim" id="askScrim"></div>
+<div id="ovAlign" role="dialog" aria-modal="true" aria-labelledby="ovTitle">
+  <div class="ohd"><b id="ovTitle">写真で目印を選ぶ</b>
+    <div class="row"><button class="btn sm pri" id="ovPick" type="button">この点にする</button><button class="btn sm" id="ovUndo" type="button">1点戻す</button><button class="btn sm ink" id="ovDone" type="button">完了</button><button class="btn sm" id="ovQuit" type="button">やめる</button></div>
+    <small id="ovInfo"></small></div>
+  <div id="ovWrap"><div id="ovMap"></div><div class="xcross" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="7" fill="none" stroke="#fff" stroke-width="4"/><circle cx="18" cy="18" r="7" fill="none" stroke="#d6127e" stroke-width="2"/><path d="M18 0v9M18 27v9M0 18h9M27 18h9" stroke="#fff" stroke-width="4"/><path d="M18 1v8M18 27v8M1 18h8M27 18h8" stroke="#d6127e" stroke-width="2"/></svg></div></div>
+</div>
 <div id="ask" role="alertdialog" aria-modal="true"><p id="askMsg"></p><div class="row" style="justify-content:flex-end"><button class="btn" id="askNo" type="button">やめる</button><button class="btn pri" id="askOk" type="button">OK</button></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <datalist id="dl_species"></datalist>
@@ -527,7 +558,7 @@ const Store={db:null,mem:{recs:new Map(),photos:new Map(),sound:new Map(),kv:new
   setKV(k,v){return this.put('kv',{k,v})}};
 
 /* ---------- 状態 ---------- */
-const DEF={view:{lat:34.07,lng:136.235,z:12},home:null,base:'std',over:{depth:false,seamark:true,ccm:false,basect:true,mycontour:true,names:false},op:{depth:.55,ccm:.85,seamark:1,basect:.95,mycontour:.95,names:.5},custom:[],theme:'auto',hint:true,ct:{iv:1,me:150,off:0,sm:2,tide:true,lbl:true,pts:false,use:true,reef:true,rt:1.5,tint2:false,chart:true},ptR:300,msil:{key:'',on:{light:true,fport:true,dcont:true,seabed:true,obstr:true,wreck:true,teichi:true,island:true,feat:true}}};
+const DEF={view:{lat:34.07,lng:136.235,z:12},home:null,base:'std',over:{depth:false,seamark:true,ccm:false,basect:true,mycontour:true,names:false},op:{depth:.55,ccm:.85,seamark:1,basect:.95,mycontour:.95,names:.5},custom:[],ov:[],theme:'auto',hint:true,ct:{iv:1,me:150,off:0,sm:2,tide:true,lbl:true,pts:false,use:true,reef:true,rt:1.5,tint2:false,chart:true},ptR:300,msil:{key:'',on:{light:true,fport:true,dcont:true,seabed:true,obstr:true,wreck:true,teichi:true,island:true,feat:true}}};
 let S=JSON.parse(JSON.stringify(DEF));
 let recs=[];
 const F={kind:'all',sp:'',per:'all'};
@@ -578,6 +609,7 @@ function initMap(){
   new ResizeObserver(()=>{map.invalidateSize();if(!touched)fitStart()}).observe($('#map'));
   map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
   L.control.scale({imperial:false,position:'topleft'}).addTo(map);
+  map.createPane('photoPane').style.zIndex=350;map.getPane('photoPane').classList.add('leaflet-photo-pane');
   markerLayer=L.layerGroup().addTo(map);measureLayer=L.layerGroup().addTo(map);gpsLayer=L.layerGroup().addTo(map);
   applyLayers();
   map.on('move',updateHud);
@@ -804,6 +836,7 @@ async function openDetail(id){
 
 /* ---------- レイヤーシート ---------- */
 function renderLayerSheet(){
+  ovRenderList();
   const k=!!S.msil.key;let pg='';$('#msList').innerHTML=MSL.map(l=>{const h=l.g!==pg?`<div class="msgrp">${l.g}</div>`:'';pg=l.g;return h+`<div class="opt"><label><input type="checkbox" data-ms="${l.k}" ${S.msil.on[l.k]?'checked':''} ${k?'':'disabled'}><span><b>${l.name}</b><small>${l.desc}</small></span></label></div>`}).join('')+(k?'':'<p class="note">「設定」で海しるAPIのキーを入れると使えるようになります。</p>');
   $('#msStat').textContent=k?MS.stat||'':'';
   $('#baseList').innerHTML=Object.entries(BASES).map(([k,b])=>`<div class="opt"><label><input type="radio" name="base" value="${k}" ${S.base===k?'checked':''}><span><b>${b.name}</b><small>${b.desc}</small></span></label></div>`).join('');
@@ -917,7 +950,7 @@ $('#tideChip').addEventListener('click',()=>show('sea'));
 
 /* ---------- 設定・データ ---------- */
 function download(name,text,type){const b=new Blob([text],{type}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)}
-async function exportJSON(withPhotos){const data={app:'tsuri-kaizu-note',version:1,exported:new Date().toISOString(),records:recs,custom:S.custom,soundings:await Store.all('sound')};if(withPhotos)data.photos=await Store.all('photos');
+async function exportJSON(withPhotos){const data={app:'tsuri-kaizu-note',version:1,exported:new Date().toISOString(),records:recs,custom:S.custom,soundings:await Store.all('sound')};if(withPhotos){data.photos=await Store.all('photos');data.overlays=await ovExport()}
   download(`釣り海図ノート_${ymd(new Date())}${withPhotos?'':'_写真なし'}.json`,JSON.stringify(data),'application/json');toast(`${recs.length}件を書き出しました`)}
 $('#exJson').addEventListener('click',()=>exportJSON(true));$('#exJsonLite').addEventListener('click',()=>exportJSON(false));
 $('#exCsv').addEventListener('click',()=>{
@@ -933,6 +966,7 @@ $('#imJson').addEventListener('change',async e=>{const f=e.target.files[0];e.tar
   for(const r of ok)await Store.put('recs',r);for(const p of d.photos||[])if(p&&p.id&&typeof p.data==='string'&&p.data.startsWith('data:image/'))await Store.put('photos',{id:p.id,data:p.data});
   for(const z of Array.isArray(d.soundings)?d.soundings:[])if(z&&z.id&&Array.isArray(z.lat)&&Array.isArray(z.d)&&z.lat.length===z.d.length)await Store.put('sound',z);
   if(Array.isArray(d.custom))for(const c of d.custom)if(c&&c.id&&!S.custom.some(x=>x.id===c.id)&&/^https:\/\//.test(c.url))S.custom.push(c);
+  if(Array.isArray(d.overlays))await ovImport(d.overlays);
   saveSettings();applyLayers();recs=(await Store.all('recs')).sort(byTime);soundSets=await Store.all('sound');renderAll();rebuildContours();toast(`${ok.length}件を読み込みました`)});
 $('#persistBtn').addEventListener('click',async()=>{if(!navigator.storage||!navigator.storage.persist){toast('このブラウザは対応していません');return}const ok=await navigator.storage.persist();toast(ok?'消えにくい保存になりました':'ブラウザに断られました。ホーム画面に追加すると通りやすくなります',4500);renderStoreInfo()});
 async function renderStoreInfo(){let t=`記録 ${recs.filter(r=>r.kind==='catch').length}件・ポイント ${recs.filter(r=>r.kind==='point').length}件・測深点 ${soundSets.reduce((a,z)=>a+(z.n||0),0).toLocaleString()}点`;
@@ -955,7 +989,7 @@ $('#wipe').addEventListener('click',async()=>{if(!await ask(`記録${recs.length
 
 /* ---------- 等深線（自分の測深データから作成） ---------- */
 let soundSets=[],depthMode=false,ctRes=null,ctRenderer=null,manualLayer=null,ctLabelLayer=null,ctPtsLayer=null;
-const MANUAL='manual';
+const MANUAL='manual',CHARTSET='chartdepth';
 const fmtDepth=v=>String(Math.round(v*10)/10);
 const prj=(lat0,lng0)=>{const kx=111320*Math.cos(lat0*Math.PI/180),ky=110574;return {f:(la,ln)=>[(ln-lng0)*kx,(la-lat0)*ky],b:(x,y)=>[lat0+y/ky,lng0+x/kx]}};
 function decimate(P,cell=2){
@@ -1023,7 +1057,7 @@ async function tideCorrect(set){
   set.tide=ok?tide:null;set.tideN=ok;await Store.put('sound',set).catch(()=>{});return ok>0}
 function gatherPts(){
   const P={lat:[],lng:[],d:[],g:[]},off=+S.ct.off||0;
-  for(const z of soundSets){if(z.on===false||z.grid)continue;for(let i=0;i<z.n;i++){let d=z.d[i]+off;if(S.ct.tide&&z.tide&&z.tide[i]!=null)d-=z.tide[i];P.lat.push(z.lat[i]);P.lng.push(z.lng[i]);P.d.push(Math.max(0,d));P.g.push(0)}}
+  for(const z of soundSets){if(z.on===false||z.grid)continue;const zo=z.src==='chart'?0:off;for(let i=0;i<z.n;i++){let d=z.d[i]+zo;if(S.ct.tide&&z.tide&&z.tide[i]!=null)d-=z.tide[i];P.lat.push(z.lat[i]);P.lng.push(z.lng[i]);P.d.push(Math.max(0,d));P.g.push(0)}}
   if(S.ct.use)for(const r of recs)if(r.kind==='point'&&r.depth!=null){P.lat.push(r.lat);P.lng.push(r.lng);P.d.push(r.depth);P.g.push(0)}
   /* 海底地形データ（500m格子）：自分のデータから300m以内の格子点は使わない（自分の測深を優先） */
   const own=P.d.length,R=300,kx=111320*Math.cos(34*Math.PI/180),ky=110574,h=new Set(),key=(la,ln)=>Math.floor(ln*kx/R)+','+Math.floor(la*ky/R);
@@ -1195,7 +1229,7 @@ const _plSoon=debounce(placeLabels,120);function placeLabelsSoon(){_plSoon()}
 function fmtSpan(z){let lo=Infinity,hi=-Infinity;for(const t of z.t)if(t!=null){if(t<lo)lo=t;if(t>hi)hi=t}if(lo===Infinity)return '日時なし';const f=t=>{const x=new Date(t);return `${x.getFullYear()}/${x.getMonth()+1}/${x.getDate()}`};return f(lo)===f(hi)?f(lo):`${f(lo)}〜${f(hi)}`}
 function renderCtSets(){
   const el=$('#ctSets');if(!soundSets.length){el.innerHTML='<p class="note" style="margin:0">まだありません。魚探データを読み込むか、測深点を手で打ってください。</p>';return}
-  el.innerHTML=soundSets.map(z=>`<div class="opt"><label><input type="checkbox" data-sset="${esc(z.id)}" ${z.on!==false?'checked':''}><span><b>${esc(z.name)}</b><small>${(z.n||0).toLocaleString()}点・${z.grid?'500mメッシュの海底地形（JODC J-EGG500）'+(baseActive()?'。「沖の等深線」がオンの間は使いません':''):`${esc(fmtSpan(z))}・${z.tide?`潮位補正済み ${z.tideN||0}点`:'潮位補正なし'}`}</small></span></label><div class="row" style="margin-left:32px"><button class="btn sm" type="button" data-sdel="${esc(z.id)}">削除</button></div></div>`).join('')}
+  el.innerHTML=soundSets.map(z=>`<div class="opt"><label><input type="checkbox" data-sset="${esc(z.id)}" ${z.on!==false?'checked':''}><span><b>${esc(z.name)}</b><small>${(z.n||0).toLocaleString()}点・${z.grid?'500mメッシュの海底地形（JODC J-EGG500）'+(baseActive()?'。「沖の等深線」がオンの間は使いません':''):(z.src==='chart'?'海図の水深（最低水面が基準なので潮位補正はしません）':`${esc(fmtSpan(z))}・${z.tide?`潮位補正済み ${z.tideN||0}点`:'潮位補正なし'}`)}</small></span></label><div class="row" style="margin-left:32px"><button class="btn sm" type="button" data-sdel="${esc(z.id)}">削除</button></div></div>`).join('')}
 function fillCtForm(){$('#ct_sm').value=String(S.ct.sm??2);$('#ct_iv').value=String(S.ct.iv);$('#ct_me').value=String(S.ct.me);$('#ct_off').value=S.ct.off||'';for(const k of ['tide','lbl','pts','use','reef','tint2','chart'])$('#ct_'+k).checked=!!S.ct[k];$('#ct_rt').value=String(S.ct.rt??1.5)}
 function openCt(){renderCtSets();fillCtForm();openSheet('#sh-ct');rebuildContours()}
 $('#openCt').addEventListener('click',openCt);
@@ -1229,19 +1263,22 @@ $('#ctFile').addEventListener('change',async e=>{
   renderCtSets();rebuildContours(gridAdded)});
 $('#ctBuild').addEventListener('click',async()=>{if(S.ct.tide)for(const z of soundSets)if(!z.tide)await tideCorrect(z);renderCtSets();rebuildContours(true)});
 /* 測深点を手で打つ */
-function drawManual(){if(!map)return;if(!manualLayer)manualLayer=L.layerGroup().addTo(map);manualLayer.clearLayers();if(!depthMode)return;const z=soundSets.find(x=>x.id===MANUAL);if(!z)return;
-  for(let i=0;i<z.n;i++)L.circleMarker([z.lat[i],z.lng[i]],{radius:4,color:'#fff',weight:1.5,fillColor:'#d6127e',fillOpacity:1,interactive:false}).bindTooltip(fmtDepth(z.d[i]),{permanent:true,direction:'top',offset:[0,-4],className:'ptlbl'}).addTo(manualLayer)}
+function drawManual(){if(!map)return;if(!manualLayer)manualLayer=L.layerGroup().addTo(map);manualLayer.clearLayers();if(!depthMode)return;for(const z of soundSets.filter(x=>x.id===MANUAL||x.id===CHARTSET))
+  for(let i=0;i<z.n;i++)L.circleMarker([z.lat[i],z.lng[i]],{radius:4,color:'#fff',weight:1.5,fillColor:z.id===CHARTSET?'#2563eb':'#d6127e',fillOpacity:1,interactive:false}).bindTooltip(fmtDepth(z.d[i]),{permanent:true,direction:'top',offset:[0,-4],className:'ptlbl'}).addTo(manualLayer)}
 function setDepthMode(on){
-  if(on&&measuring)setMeasure(false);depthMode=on;$('#dbar').classList.toggle('on',on);$('#filters').style.display=on?'none':'';$('#addBtn').hidden=on;drawManual();
+  if(on&&measuring)setMeasure(false);if(on&&ovEdit)ovQuit();if(on){$('#dKind').value=S.ov.some(o=>o.on&&o.pts.length>=3)?'chart':'manual';dHelp()}depthMode=on;$('#dbar').classList.toggle('on',on);$('#filters').style.display=on?'none':'';$('#addBtn').hidden=on;drawManual();
   if(on){closeSheets();show('map');if(!S.over.mycontour){S.over.mycontour=true;applyLayers();saveSettings()}setTimeout(()=>$('#dVal').focus(),80)}
   else{const z=soundSets.find(x=>x.id===MANUAL);if(z&&S.ct.tide)tideCorrect(z).then(()=>rebuildContours())}}
 async function addManual(lat,lng){
   const v=num($('#dVal').value);if(v==null||v<0){toast('先に水深（m）を入れてください');$('#dVal').focus();return}
-  let z=soundSets.find(x=>x.id===MANUAL);if(!z){z={id:MANUAL,name:'手で打った測深点',src:'manual',created:new Date().toISOString(),n:0,lat:[],lng:[],d:[],t:[],tide:null,on:true};soundSets.push(z)}
-  z.lat.push(+lat.toFixed(7));z.lng.push(+lng.toFixed(7));z.d.push(v);z.t.push(Date.now());if(z.tide)z.tide.push(null);z.n=z.d.length;
+  const chart=$('#dKind').value==='chart',sid=chart?CHARTSET:MANUAL;
+  let z=soundSets.find(x=>x.id===sid);if(!z){z=chart?{id:CHARTSET,name:'海図から入れた水深',src:'chart',created:new Date().toISOString(),n:0,lat:[],lng:[],d:[],t:[],tide:null,on:true}:{id:MANUAL,name:'手で打った測深点',src:'manual',created:new Date().toISOString(),n:0,lat:[],lng:[],d:[],t:[],tide:null,on:true};soundSets.push(z)}
+  z.lat.push(+lat.toFixed(7));z.lng.push(+lng.toFixed(7));z.d.push(v);z.t.push(chart?null:Date.now());if(z.tide)z.tide.push(null);z.n=z.d.length;
   try{await Store.put('sound',z)}catch(err){toast('保存できませんでした：'+err.message,5000);return}
-  drawManual();toast(`水深 ${fmtDepth(v)}m を追加しました（${z.n}点目）`);rebuildSoon()}
+  drawManual();toast(`${chart?'海図の':''}水深 ${fmtDepth(v)}m を追加しました（${z.n}点目）`);rebuildSoon()}
 $('#ctManual').addEventListener('click',()=>setDepthMode(true));
+const dHelp=()=>{$('#dHelp').textContent=$('#dKind').value==='chart'?'重ねた海図の数字を入れて、その数字の上をタップ（または十字に追加）。海図の水深は潮位補正しません':'魚探の表示を入れて追加。船の上なら「現在地に追加」、地図をタップした場所にも追加できます'};
+$('#dKind').addEventListener('change',()=>{dHelp();$('#dVal').focus()});
 $('#dEnd').addEventListener('click',()=>setDepthMode(false));
 $('#dCenter').addEventListener('click',()=>{const c=center();addManual(c.lat,c.lng)});
 $('#dGps').addEventListener('click',()=>startGps(fx=>addManual(fx.lat,fx.lng)));
@@ -1433,13 +1470,139 @@ $('#mClear').addEventListener('click',()=>{mPts=[];drawMeasure()});
 $('#hud').addEventListener('click',async()=>{const c=center();const txt=`${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}（${dmm(c.lat,'N','S')} ${dmm(c.lng,'E','W')}）`;try{await navigator.clipboard.writeText(txt);toast('座標をコピーしました')}catch{toast(txt,5000)}});
 $('#hintX').addEventListener('click',()=>{$('#hint').hidden=true;S.hint=false;saveSettings()});
 
+
+/* ---------- 自分の海図・地図の写真を重ねる（写真はこの端末の中だけ） ---------- */
+const OV_Z=0,ovImgs=new Map();let ovEdit=null,ovMapP=null,ovPImg=null,ovPMarks=null,ovLLMarks=null;
+const ovPrj=ll=>L.CRS.EPSG3857.latLngToPoint(L.latLng(ll.lat,ll.lng),OV_Z);
+function ovLin(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;if(Math.abs(A[p][i])<1e-12)return null;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];
+  for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i];if(!f)continue;for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}
+  const x=new Array(n);for(let i=n-1;i>=0;i--){let t=b[i];for(let c=i+1;c<n;c++)t-=A[i][c]*x[c];x[i]=t/A[i][i]}return x}
+function ovNorm(P){let mx=0,my=0;for(const q of P){mx+=q[0];my+=q[1]}mx/=P.length;my/=P.length;let d=0;for(const q of P)d+=Math.hypot(q[0]-mx,q[1]-my);d/=P.length;const k=d>0?Math.SQRT2/d:1;return [k,-k*mx,-k*my]}
+const ovMul=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
+const ovApply=(H,u,v)=>{const w=H[2][0]*u+H[2][1]*v+H[2][2];return [(H[0][0]*u+H[0][1]*v+H[0][2])/w,(H[1][0]*u+H[1][1]*v+H[1][2])/w,w]};
+/* 写真の画素(u,v) → 地図の座標。3点なら平行四辺形（アフィン）、4点以上なら斜めに撮った写真にも合う射影変換 */
+function ovSolve(pts,w,h){
+  const n=pts.length;if(n<3)return null;
+  const I=pts.map(q=>[q.u,q.v]),W=pts.map(q=>{const r=ovPrj(q);return [r.x,r.y]}),ti=ovNorm(I),tw=ovNorm(W);
+  const a=I.map(q=>[ti[0]*q[0]+ti[1],ti[0]*q[1]+ti[2]]),b=W.map(q=>[tw[0]*q[0]+tw[1],tw[0]*q[1]+tw[2]]);let Hn;
+  if(n===3){const A=[],y=[];for(let i=0;i<3;i++){A.push([a[i][0],a[i][1],1,0,0,0]);y.push(b[i][0]);A.push([0,0,0,a[i][0],a[i][1],1]);y.push(b[i][1])}
+    const x=ovLin(A,y);if(!x)return null;Hn=[[x[0],x[1],x[2]],[x[3],x[4],x[5]],[0,0,1]]}
+  else{const N=Array.from({length:8},()=>new Array(8).fill(0)),r=new Array(8).fill(0);
+    const add=(row,val)=>{for(let i=0;i<8;i++){r[i]+=row[i]*val;for(let j=0;j<8;j++)N[i][j]+=row[i]*row[j]}};
+    for(let i=0;i<n;i++){const [x,y]=a[i],[X,Y]=b[i];add([x,y,1,0,0,0,-X*x,-X*y],X);add([0,0,0,x,y,1,-Y*x,-Y*y],Y)}
+    const g=ovLin(N,r);if(!g)return null;Hn=[[g[0],g[1],g[2]],[g[3],g[4],g[5]],[g[6],g[7],1]]}
+  const Ti=[[ti[0],0,ti[1]],[0,ti[0],ti[2]],[0,0,1]],Tw=[[1/tw[0],0,-tw[1]/tw[0]],[0,1/tw[0],-tw[2]/tw[0]],[0,0,1]];
+  const H=ovMul(ovMul(Tw,Hn),Ti);
+  /* 写真の四隅が地平線の向こうに行くような解は使わない */
+  if(w&&h){const ws=[[0,0],[w,0],[0,h],[w,h]].map(c=>ovApply(H,c[0],c[1])[2]);if(ws.some(x=>!(x>0))&&ws.some(x=>!(x<0)))return null}
+  if(H.flat().some(x=>!isFinite(x)))return null;return H}
+function ovToLL(H,u,v){const [x,y]=ovApply(H,u,v);return L.CRS.EPSG3857.pointToLatLng(L.point(x,y),OV_Z)}
+function ovErr(H,pts){let mx=0;for(const q of pts)mx=Math.max(mx,L.latLng(q.lat,q.lng).distanceTo(ovToLL(H,q.u,q.v)));return mx}
+function ovBounds(o,H){return L.latLngBounds([[0,0],[o.w,0],[0,o.h],[o.w,o.h]].map(c=>ovToLL(H,c[0],c[1])))}
+const PhotoOv=window.L&&L.Layer?L.Layer.extend({
+  initialize(o){this.o=o},
+  onAdd(m){const img=this._img=L.DomUtil.create('img','ovimg leaflet-zoom-'+(m._zoomAnimated?'animated':'hide'));img.alt='';img.draggable=false;img.decoding='async';img.src=this.o.url;
+    img.style.width=this.o.w+'px';img.style.height=this.o.h+'px';img.style.opacity=this.o.op;m.getPane('photoPane').appendChild(img);this._reset()},
+  onRemove(){L.DomUtil.remove(this._img);this._img=null},
+  getEvents(){const e={zoom:this._reset,viewreset:this._reset};if(this._map&&this._map._zoomAnimated)e.zoomanim=this._anim;return e},
+  setH(H){this.o.H=H;if(this._map)this._reset()},
+  setOpacity(v){this.o.op=v;if(this._img)this._img.style.opacity=v},
+  _css(z,org){const H=this.o.H;if(!H)return null;const k=Math.pow(2,z-OV_Z),M=[0,1,2].map(j=>[k*H[0][j]-org.x*H[2][j],k*H[1][j]-org.y*H[2][j],H[2][j]]);
+    const d=M[2][2];return `matrix3d(${M[0][0]/d},${M[0][1]/d},0,${M[0][2]/d},${M[1][0]/d},${M[1][1]/d},0,${M[1][2]/d},0,0,1,0,${M[2][0]/d},${M[2][1]/d},0,1)`},
+  _reset(){if(!this._img||!this._map)return;const c=this._css(this._map.getZoom(),this._map.getPixelOrigin());this._img.style.display=c?'':'none';if(c)this._img.style.transform=c},
+  _anim(e){if(!this._img)return;const c=this._css(e.zoom,this._map._getNewPixelOrigin(e.center,e.zoom));if(c)this._img.style.transform=c}}):null;
+async function ovPrep(f){
+  let src=null;try{src=await createImageBitmap(f,{imageOrientation:'from-image'})}catch{}
+  if(!src)src=await new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);res(im)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('画像として開けません'))};im.src=u});
+  const W=src.width||src.naturalWidth,Hh=src.height||src.naturalHeight,k=Math.min(1,4000/Math.max(W,Hh)),w=Math.round(W*k),h=Math.round(Hh*k);
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(src,0,0,w,h);if(src.close)src.close();
+  const blob=await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('画像を変換できません')),'image/jpeg',.9));return {blob,w,h}}
+async function ovEnsure(o){let r=ovImgs.get(o.id);if(r)return r;let b=null;try{b=await Store.getKV('ovimg:'+o.id)}catch{}if(!b)return null;
+  const url=URL.createObjectURL(b);r={url,lay:PhotoOv?new PhotoOv({url,w:o.w,h:o.h,op:o.op??.75,H:ovSolve(o.pts,o.w,o.h)}):null};ovImgs.set(o.id,r);return r}
+function ovSync(){if(!map)return;for(const o of S.ov){const r=ovImgs.get(o.id);if(!r||!r.lay)continue;const ed=ovEdit&&ovEdit.id===o.id;
+    const H=ed?ovSolve(ovEdit.pts,o.w,o.h):ovSolve(o.pts,o.w,o.h),want=!!H&&(ed||o.on);r.lay.setH(H);r.lay.setOpacity(ed?Math.min(o.op??.75,.65):(o.op??.75));
+    if(want&&!map.hasLayer(r.lay))r.lay.addTo(map);if(!want&&map.hasLayer(r.lay))map.removeLayer(r.lay)}}
+async function ovLoadAll(){for(const o of S.ov)await ovEnsure(o);ovSync();if($('#sh-layers').classList.contains('on'))ovRenderList()}
+function ovRenderList(){const el=$('#ovList');if(!el)return;if(!S.ov.length){el.innerHTML='<p class="note" style="margin:0">まだありません</p>';return}
+  el.innerHTML=S.ov.map(o=>{const ok=o.pts.length>=3,has=ovImgs.has(o.id);return `<div class="opt"><label><input type="checkbox" data-ov="${esc(o.id)}" ${o.on?'checked':''} ${ok&&has?'':'disabled'}><span><b>${esc(o.name)}</b><small>${!has?'写真が見つかりません（削除して入れ直してください）':ok?`位置合わせ済み（目印${o.pts.length}点${o.err!=null&&o.pts.length>(o.pts.length>=4?4:3)?`・ずれ 最大約${Math.round(o.err)}m`:''}）`:'まだ位置合わせしていません'}</small></span></label>
+    <div class="row" style="margin-left:32px"><input type="range" min="0.2" max="1" step="0.05" value="${o.op??.75}" data-ovop="${esc(o.id)}" aria-label="${esc(o.name)}の濃さ" ${has?'':'disabled'}>
+    <button class="btn sm" type="button" data-ovalign="${esc(o.id)}" ${has?'':'disabled'}>位置合わせ</button>${ok&&has?`<button class="btn sm" type="button" data-ovgo="${esc(o.id)}">表示</button>`:''}<button class="btn sm" type="button" data-ovren="${esc(o.id)}">名前</button><button class="btn sm" type="button" data-ovdel="${esc(o.id)}">削除</button></div></div>`}).join('')}
+$('#sh-layers').addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.ov){const o=S.ov.find(x=>x.id===t.dataset.ov);if(o){o.on=t.checked;ovSync();saveSettings()}}
+  else if(t.dataset.ovop){const o=S.ov.find(x=>x.id===t.dataset.ovop);if(o){o.op=+t.value;const r=ovImgs.get(o.id);if(r&&r.lay)r.lay.setOpacity(o.op);saveSettings()}}});
+$('#sh-layers').addEventListener('click',async e=>{const b=e.target.closest('[data-ovalign],[data-ovgo],[data-ovren],[data-ovdel]');if(!b)return;
+  const id=b.dataset.ovalign||b.dataset.ovgo||b.dataset.ovren||b.dataset.ovdel,o=S.ov.find(x=>x.id===id);if(!o)return;
+  if(b.dataset.ovalign)ovStart(id);
+  else if(b.dataset.ovgo){const H=ovSolve(o.pts,o.w,o.h);if(!H)return;o.on=true;ovSync();saveSettings();closeSheets();show('map');map.fitBounds(ovBounds(o,H),{padding:[20,20]})}
+  else if(b.dataset.ovren){const n=prompt('名前',o.name);if(n&&n.trim()){o.name=n.trim().slice(0,40);saveSettings();ovRenderList()}}
+  else if(b.dataset.ovdel){if(!await ask(`写真「${o.name}」を削除します。位置合わせもなくなります。`,'削除する',true))return;
+    const r=ovImgs.get(id);if(r){if(r.lay&&map&&map.hasLayer(r.lay))map.removeLayer(r.lay);URL.revokeObjectURL(r.url);ovImgs.delete(id)}
+    try{await Store.del('kv','ovimg:'+id)}catch{}S.ov=S.ov.filter(x=>x.id!==id);saveNow();ovRenderList();toast('削除しました')}});
+$('#ovFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{toast('写真を読み込んでいます…',1500);const {blob,w,h}=await ovPrep(f),id=uid();await Store.setKV('ovimg:'+id,blob);
+    const o={id,name:`海図の写真 ${S.ov.length+1}`,w,h,pts:[],op:.75,on:true,created:new Date().toISOString()};S.ov.push(o);saveNow();await ovEnsure(o);ovRenderList();ovStart(id)}
+  catch(err){toast('写真を読み込めませんでした：'+err.message,5000)}});
+/* 位置合わせ：①写真で目印 → ②地図で同じ場所、を繰り返す */
+const ovO=()=>ovEdit&&S.ov.find(x=>x.id===ovEdit.id);
+function ovStart(id){const o=S.ov.find(x=>x.id===id),r=o&&ovImgs.get(id);if(!o||!r)return;
+  if(measuring)setMeasure(false);if(depthMode)setDepthMode(false);closeSheets();show('map');
+  ovEdit={id,pts:o.pts.map(q=>({...q})),cur:null,fit:true};ovPhotoStep()}
+function ovPhotoStep(){const o=ovO(),r=o&&ovImgs.get(o.id);if(!o||!r)return;
+  $('#obar').classList.remove('on');$('#filters').style.display='none';$('#addBtn').hidden=true;$('#ovAlign').classList.add('on');
+  if(!ovMapP){ovMapP=L.map('ovMap',{crs:L.CRS.Simple,zoomControl:false,attributionControl:false,minZoom:-6,maxZoom:3,zoomSnap:.25,zoomDelta:.5,inertia:true});
+    ovPMarks=L.layerGroup().addTo(ovMapP);ovMapP.on('click',e=>ovMapP.panTo(e.latlng))}
+  ovMapP.invalidateSize();
+  if(!ovPImg||ovPImg._ovid!==o.id){if(ovPImg)ovMapP.removeLayer(ovPImg);ovPImg=L.imageOverlay(r.url,[[-o.h,0],[0,o.w]]).addTo(ovMapP);ovPImg._ovid=o.id;ovEdit.fit=true}
+  ovMapP.setMaxBounds(L.latLngBounds([[-o.h,0],[0,o.w]]).pad(.3));
+  if(ovEdit.fit){ovMapP.fitBounds([[-o.h,0],[0,o.w]]);ovEdit.fit=false}
+  ovPMarks.clearLayers();ovEdit.pts.forEach((q,i)=>L.marker([-q.v,q.u],{icon:L.divIcon({className:'ovnum',html:`<span>${i+1}</span>`,iconSize:[0,0]}),interactive:false}).addTo(ovPMarks));
+  const n=ovEdit.pts.length,H=n>=3?ovSolve(ovEdit.pts,o.w,o.h):null;
+  $('#ovTitle').textContent=`① 写真で目印を十字に合わせる（${n+1}点目）`;
+  $('#ovUndo').disabled=!n;$('#ovDone').disabled=n<3;
+  $('#ovInfo').innerHTML=(n<3?`あと${3-n}点以上。`:H?`${n}点。${n>4?`今のずれ：最大 約${Math.round(ovErr(H,ovEdit.pts))}m。`:''}「完了」で終わるか、さらに点を足せます。`:'点の並びが一直線に近く計算できません。離れた場所に点を足してください。')+
+    '島の先・防波堤の先・海図の緯度経度の線が交わる所など、地図でも分かる場所を選び、写真の四隅に近く広く散らすとずれにくくなります（4点以上で、斜めに撮った写真も補正します）。写真をタップするとそこが十字に来ます。'}
+function ovMapStep(){const o=ovO();if(!o)return;$('#ovAlign').classList.remove('on');$('#obar').classList.add('on');$('#obLLrow').classList.remove('on');
+  $('#obTitle').textContent=`② 地図で同じ場所（${ovEdit.pts.length+1}点目）`;
+  ovSync();ovDrawLL();
+  const H=ovEdit.pts.length>=3?ovSolve(ovEdit.pts,o.w,o.h):null;
+  if(H){const ll=ovToLL(H,ovEdit.cur.u,ovEdit.cur.v);map.setView(ll,Math.max(map.getZoom(),14))}
+  $('#obInfo').textContent=H?'重ねた写真を見ながら、十字を目印にぴったり合わせて「決定」。':'写真で選んだ目印と同じ場所に、地図の十字を合わせて「決定」。海図の緯度経度の線の交点なら「緯度経度で」が正確です。'}
+function ovDrawLL(){if(!map)return;if(!ovLLMarks)ovLLMarks=L.layerGroup().addTo(map);ovLLMarks.clearLayers();if(!ovEdit)return;
+  ovEdit.pts.forEach((q,i)=>L.marker([q.lat,q.lng],{icon:L.divIcon({className:'ovnum',html:`<span>${i+1}</span>`,iconSize:[0,0]}),interactive:false,zIndexOffset:500}).addTo(ovLLMarks))}
+function ovAddPair(lat,lng){const o=ovO();if(!o||!ovEdit.cur)return;ovEdit.pts.push({u:+ovEdit.cur.u.toFixed(2),v:+ovEdit.cur.v.toFixed(2),lat:+lat.toFixed(7),lng:+lng.toFixed(7)});ovEdit.cur=null;
+  if(ovEdit.pts.length>=3&&!ovSolve(ovEdit.pts,o.w,o.h))toast('点の並びが一直線に近く、まだ重ねられません。離れた場所に点を足してください',5000);ovSync();ovDrawLL();ovPhotoStep()}
+function ovQuit(){ovEdit=null;$('#ovAlign').classList.remove('on');$('#obar').classList.remove('on');$('#filters').style.display='';$('#addBtn').hidden=false;if(ovLLMarks)ovLLMarks.clearLayers();ovSync()}
+$('#ovPick').addEventListener('click',()=>{const o=ovO();if(!o)return;const c=ovMapP.getCenter(),u=c.lng,v=-c.lat;
+  if(u<0||v<0||u>o.w||v>o.h){toast('十字が写真の外です');return}ovEdit.cur={u,v};ovMapStep()});
+$('#ovUndo').addEventListener('click',()=>{if(!ovEdit||!ovEdit.pts.length)return;ovEdit.pts.pop();ovSync();ovDrawLL();ovPhotoStep()});
+$('#ovQuit').addEventListener('click',()=>{ovQuit();toast('位置合わせをやめました（前の状態のままです）')});
+$('#ovDone').addEventListener('click',()=>{const o=ovO();if(!o)return;const H=ovSolve(ovEdit.pts,o.w,o.h);
+  if(ovEdit.pts.length<3||!H){toast('3点以上、一直線にならないように選んでください',4000);return}
+  o.pts=ovEdit.pts;o.err=ovErr(H,o.pts);o.on=true;saveNow();const n=o.pts.length;ovQuit();
+  map.fitBounds(ovBounds(o,H),{padding:[20,20]});
+  toast(n>4?`重ねました（目印${n}点・ずれ 最大約${Math.round(o.err)}m）`:`重ねました（目印${n}点）。${n<5?'もう1〜2点足すと、ずれの大きさを確かめられます':''}`,5000)});
+$('#obOk').addEventListener('click',()=>{const c=map.getCenter();ovAddPair(c.lat,c.lng)});
+$('#obBack').addEventListener('click',()=>{if(ovEdit){ovEdit.cur=null;ovPhotoStep()}});
+$('#obLL').addEventListener('click',()=>{const on=!$('#obLLrow').classList.contains('on');$('#obLLrow').classList.toggle('on',on);
+  if(on){const c=map.getCenter();if(!$('#obLatD').value)$('#obLatD').value=Math.floor(c.lat);if(!$('#obLngD').value)$('#obLngD').value=Math.floor(c.lng);$('#obLatM').focus()}});
+$('#obLLok').addEventListener('click',()=>{const ld=num($('#obLatD').value),lm=num($('#obLatM').value)??0,gd=num($('#obLngD').value),gm=num($('#obLngM').value)??0;
+  if(ld==null||gd==null||lm<0||lm>=60||gm<0||gm>=60){toast('度と分を入れてください（分は0〜59.99）');return}
+  const lat=ld+lm/60,lng=gd+gm/60;if(Math.abs(lat)>85||Math.abs(lng)>180){toast('緯度・経度の範囲外です');return}
+  map.setView([lat,lng],Math.max(map.getZoom(),14));ovAddPair(lat,lng)});
+/* バックアップ（写真込み）に入れる・戻す */
+async function ovExport(){const out=[];for(const o of S.ov){let b=null;try{b=await Store.getKV('ovimg:'+o.id)}catch{}if(!b)continue;
+  const data=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>res(null);fr.readAsDataURL(b)});if(data)out.push({...o,data})}return out}
+async function ovImport(list){for(const x of list){if(!x||!x.id||typeof x.data!=='string'||!x.data.startsWith('data:image/')||!Array.isArray(x.pts)||S.ov.some(o=>o.id===x.id))continue;
+  try{const b=await (await fetch(x.data)).blob();await Store.setKV('ovimg:'+x.id,b);const {data,...o}=x;S.ov.push(o)}catch{}}
+  saveNow();await ovLoadAll()}
+
 /* ---------- 起動 ---------- */
 (async()=>{
   await Store.init();
-  try{const saved=await Store.getKV('settings');if(saved)S=Object.assign(S,saved,{over:Object.assign({},DEF.over,saved.over),op:Object.assign({},DEF.op,saved.op),custom:Array.isArray(saved.custom)?saved.custom:[],ct:Object.assign({},DEF.ct,saved.ct),msil:Object.assign({},DEF.msil,saved.msil,{on:Object.assign({},DEF.msil.on,saved.msil&&saved.msil.on)})})}catch{}
+  try{const saved=await Store.getKV('settings');if(saved)S=Object.assign(S,saved,{over:Object.assign({},DEF.over,saved.over),op:Object.assign({},DEF.op,saved.op),custom:Array.isArray(saved.custom)?saved.custom:[],ov:Array.isArray(saved.ov)?saved.ov:[],ct:Object.assign({},DEF.ct,saved.ct),msil:Object.assign({},DEF.msil,saved.msil,{on:Object.assign({},DEF.msil.on,saved.msil&&saved.msil.on)})})}catch{}
   applyTheme();buildStatic();
   try{recs=(await Store.all('recs')).sort(byTime)}catch{recs=[]}
-  initMap();$('#hint').hidden=!S.hint;msApply();
+  initMap();$('#hint').hidden=!S.hint;msApply();ovLoadAll();
   renderAll();updateTideChip();msRefresh();
   try{soundSets=await Store.all('sound')}catch{soundSets=[]}if(soundSets.length)rebuildContours();
   loadBase();
